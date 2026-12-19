@@ -63,12 +63,12 @@ void main() {
     await tester.tap(find.text('https://example.com/'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
-      find.text('Scan Again'),
+      find.text('Quét trang khác'),
       400,
       scrollable: find.byType(Scrollable).first,
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Scan Again'));
+    await tester.tap(find.text('Quét trang khác'));
     await tester.pumpAndSettle();
     expect(selectedScanner, isTrue);
   });
@@ -76,11 +76,11 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(host(const PhishingHomePage()));
-    expect(find.text('Check a website'), findsOneWidget);
+    expect(find.text('Kiểm tra trang web'), findsOneWidget);
     await tester.enterText(find.byType(TextField), 'example.com');
     expect(find.text('Quick Scan'), findsNothing);
     expect(find.text('ANALYSIS MODE'), findsNothing);
-    expect(find.text('Full website scan'), findsOneWidget);
+    expect(find.text('Quét toàn bộ trang'), findsOneWidget);
     expect(scan.state.type, ScanType.full);
     expect(scan.state.url, 'example.com');
   });
@@ -118,19 +118,16 @@ void main() {
       host(ScanResultPage(result: scan.state.result!, type: ScanType.full)),
     );
     expect(find.text('BENIGN'), findsOneWidget);
-    expect(find.text('12.00%'), findsOneWidget);
-    expect(find.textContaining('50.00%'), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.textContaining('URL-only fallback'),
-      300,
-      scrollable: find.byType(Scrollable).first,
-    );
-    expect(find.textContaining('URL-only fallback'), findsOneWidget);
+    expect(find.text('12%'), findsOneWidget);
+    expect(find.textContaining('từ 50% trở lên'), findsOneWidget);
+    // Nothing but the address was read: never present that as a clean result.
+    expect(find.text('Chưa đủ thông tin để kết luận'), findsOneWidget);
+    expect(find.textContaining('chỉ dựa vào địa chỉ'), findsOneWidget);
   });
   testWidgets('history empty state, real saved row and search', (tester) async {
     await historyCubit.load();
     await tester.pumpWidget(host(ScanHistoryPage(onScan: () {})));
-    expect(find.text('Your scans start here'), findsOneWidget);
+    expect(find.text('Chưa có lần quét nào'), findsOneWidget);
     scan.changeUrl('example.com');
     await tester.runAsync(scan.submit);
     await historyCubit.load();
@@ -138,6 +135,6 @@ void main() {
     expect(find.text('https://example.com/'), findsOneWidget);
     await tester.enterText(find.byType(TextField), 'no-match.org');
     await tester.pump();
-    expect(find.text('No matching scans'), findsOneWidget);
+    expect(find.text('Không có lần quét nào khớp'), findsOneWidget);
   });
 }

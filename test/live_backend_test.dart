@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_pbl6/src/core/config/app_config.dart';
 import 'package:flutter_pbl6/src/core/network/dio_client.dart';
@@ -13,6 +14,11 @@ void main() {
   test(
     'real checkpoint: health, model, Quick Scan and Full Scan',
     () async {
+      // The widget test binding replaces every HTTP response with a synthetic 400.
+      // Restore real HTTP only for this explicitly enabled integration test.
+      final previous = HttpOverrides.current;
+      HttpOverrides.global = null;
+      addTearDown(() => HttpOverrides.global = previous);
       await AppConfig.load();
       final url = AppConfig.baseUrl;
       final dio = createDio(url);
@@ -29,18 +35,26 @@ void main() {
       expect(quick.threshold, model.thresholds[quick.mode.wire]);
       expect(quick.features.html, isFalse);
       var job = await repo.start('https://example.org');
-      final deadline = DateTime.now().add(const Duration(minutes: 3));
+      final deadline = DateTime.now().add(AppConfig.scanTimeout);
       while (job.status == JobStatus.queued ||
           job.status == JobStatus.running) {
         if (DateTime.now().isAfter(deadline)) {
           fail('Live scan exceeded deadline');
         }
-        await Future<void>.delayed(const Duration(seconds: 2));
+        await Future<void>.delayed(AppConfig.pollInterval);
         job = await repo.status(job.id);
       }
       expect(job.status, JobStatus.completed, reason: job.error);
       expect(job.result, isNotNull);
       expect(job.result!.threshold, model.thresholds[job.result!.mode.wire]);
+      final result = job.result!;
+      if (result.screenshotUrl case final path?) {
+        expect(await repo.screenshot(path), isNotEmpty);
+      }
+      if (result.explanationUrl case final path?) {
+        // A pending explanation is valid. RAG runs separately after the scan.
+        await repo.explanation(path);
+      }
       // Diagnostic evidence of genuine responses, only for the public test URL.
       // ignore: avoid_print
       print(
@@ -48,6 +62,6 @@ void main() {
       );
     },
     skip: !live,
-    timeout: const Timeout(Duration(minutes: 4)),
+    timeout: const Timeout(Duration(minutes: 20)),
   );
 }

@@ -13,6 +13,19 @@ class PhishingHomePage extends StatelessWidget {
   const PhishingHomePage({super.key, this.onOpenSettings});
   final VoidCallback? onOpenSettings;
 
+  /// On a phone the progress and error cards open below the fold: scroll to them.
+  static void _reveal(BuildContext context) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!context.mounted) return;
+      Scrollable.ensureVisible(
+        context,
+        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeOut,
+      );
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -48,18 +61,17 @@ class PhishingHomePage extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      'LINK PROTECTION',
+                      'Kiểm tra liên kết lừa đảo',
                       style: TextStyle(
                         color: scheme.onSurfaceVariant,
-                        fontSize: 9,
-                        letterSpacing: 1.8,
+                        fontSize: 12,
                       ),
                     ),
                   ],
                 ),
               ),
               IconButton.filledTonal(
-                tooltip: 'App settings',
+                tooltip: 'Cài đặt ứng dụng',
                 onPressed: onOpenSettings,
                 icon: const Icon(Icons.tune_rounded, size: 21),
               ),
@@ -78,46 +90,39 @@ class PhishingHomePage extends StatelessWidget {
               border: Border.all(color: const Color(0xFF2A535D)),
             ),
             child: Stack(
+              clipBehavior: Clip.none,
               children: [
                 const Positioned(
-                  right: -16,
-                  top: -4,
-                  child: Icon(
-                    Icons.security_rounded,
-                    size: 130,
-                    color: Color(0x142DD4BF),
+                  right: -8,
+                  top: -8,
+                  bottom: -8,
+                  child: FittedBox(
+                    child: Icon(
+                      Icons.security_rounded,
+                      color: Color(0x142DD4BF),
+                    ),
                   ),
                 ),
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'THINK BEFORE YOU CLICK',
-                      style: TextStyle(
-                        color: Color(0xFF67E8D1),
-                        fontSize: 9,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 1.6,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
                     Text(
-                      'Check a website',
+                      'Kiểm tra trang web',
                       style: Theme.of(context).textTheme.headlineLarge
                           ?.copyWith(
                             color: Colors.white,
-                            fontSize: 30,
+                            fontSize: 28,
                             fontWeight: FontWeight.w800,
                             letterSpacing: -.9,
                           ),
                     ),
                     const SizedBox(height: 8),
                     const Text(
-                      'Spot suspicious links with a closer look at the website behind them.',
+                      'Dán liên kết đáng ngờ vào đây trước khi mở.',
                       style: TextStyle(
                         color: Color(0xFFBDD0DD),
-                        fontSize: 13,
-                        height: 1.6,
+                        fontSize: 14,
+                        height: 1.5,
                       ),
                     ),
                   ],
@@ -137,38 +142,41 @@ class PhishingHomePage extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const UrlInputCard(),
-                  BlocBuilder<ScanCubit, ScanState>(
+                  BlocConsumer<ScanCubit, ScanState>(
+                    listenWhen: (a, b) => a.phase != b.phase,
+                    listener: (context, state) {
+                      if (state.phase == ScanPhase.submitting ||
+                          state.phase == ScanPhase.failure) {
+                        _reveal(context);
+                      }
+                    },
                     buildWhen: (a, b) =>
                         a.phase != b.phase ||
                         a.error != b.error ||
                         a.scanId != b.scanId,
-                    builder: (context, state) => AnimatedSize(
-                      duration: const Duration(milliseconds: 180),
-                      alignment: Alignment.topCenter,
-                      child: state.busy
-                          ? Padding(
-                              padding: const EdgeInsets.only(top: 18),
-                              child: ScanningProgressCard(
-                                state: state,
-                                onStop: context.read<ScanCubit>().stop,
-                              ),
-                            )
-                          : state.phase == ScanPhase.failure
-                          ? Padding(
-                              padding: const EdgeInsets.only(top: 18),
-                              child: ScanErrorView(
-                                message: state.error ?? 'Unable to scan.',
-                                onRetry: () =>
-                                    context.read<ScanCubit>().retry(),
-                              ),
-                            )
-                          : const SizedBox.shrink(),
-                    ),
+                    builder: (context, state) => state.busy
+                        ? Padding(
+                            padding: const EdgeInsets.only(top: 18),
+                            child: ScanningProgressCard(
+                              state: state,
+                              onStop: context.read<ScanCubit>().stop,
+                            ),
+                          )
+                        : state.phase == ScanPhase.failure
+                        ? Padding(
+                            padding: const EdgeInsets.only(top: 18),
+                            child: ScanErrorView(
+                              canResume: state.scanId != null,
+                              message: state.error ?? 'Không quét được.',
+                              onRetry: () => context.read<ScanCubit>().retry(),
+                            ),
+                          )
+                        : const SizedBox.shrink(),
                   ),
                 ],
               );
               const overview = SurfaceCard(child: AnalysisOverview());
-              if (constraints.maxWidth >= 760)
+              if (constraints.maxWidth >= 760) {
                 return Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -177,6 +185,7 @@ class PhishingHomePage extends StatelessWidget {
                     const Expanded(flex: 4, child: overview),
                   ],
                 );
+              }
               return Column(
                 children: [scanner, const SizedBox(height: 22), overview],
               );
@@ -184,11 +193,11 @@ class PhishingHomePage extends StatelessWidget {
           ),
           const SizedBox(height: 24),
           Text(
-            'AI analysis adds context. Always use your own judgment.',
+            'Kết quả do AI đánh giá, không phải bảo đảm an toàn.',
             textAlign: TextAlign.center,
             style: TextStyle(
               color: scheme.onSurfaceVariant,
-              fontSize: 11,
+              fontSize: 12,
               height: 1.6,
             ),
           ),

@@ -7,12 +7,16 @@ class ServerStatus {
     this.modelError,
     this.active = 0,
     this.capacity = 0,
+    this.explanationEnabled,
   });
   final bool modelLoaded;
   final bool browserEnabled;
   final String? modelError;
   final int active;
   final int capacity;
+
+  /// Whether the server has a RAG service for quotes; null on servers that do not report it.
+  final bool? explanationEnabled;
 }
 
 class ModelInfo {

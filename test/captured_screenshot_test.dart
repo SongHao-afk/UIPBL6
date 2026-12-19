@@ -84,7 +84,7 @@ void main() {
         return pixel;
       },
     );
-    expect(find.text('Captured screenshot'), findsOneWidget);
+    expect(find.text('Ảnh chụp trang'), findsNWidgets(2)); // card, inputs
     expect(asked, [shotPath]);
     expect(find.byType(Image), findsOneWidget);
 
@@ -103,7 +103,7 @@ void main() {
     );
     await tester.pump();
     expect(find.byType(Image), findsNothing);
-    expect(find.textContaining('about an hour'), findsOneWidget);
+    expect(find.textContaining('khoảng 1 giờ'), findsOneWidget);
   });
 
   testWidgets('blocked site explains why there is no screenshot', (
@@ -114,10 +114,7 @@ void main() {
       fullResult(path: null, screenshot: false, status: 'HTTP_403_BLOCKED'),
       loader: (_) async => pixel,
     );
-    expect(
-      find.textContaining('anti-bot protection, HTTP 403'),
-      findsOneWidget,
-    );
+    expect(find.textContaining('chặn máy tự động (HTTP 403)'), findsOneWidget);
     expect(find.byType(Image), findsNothing);
   });
 
@@ -127,6 +124,6 @@ void main() {
       PredictionResponseDto.fromJson(predictionJson()).toEntity(),
       type: ScanType.quick,
     );
-    expect(find.text('Captured screenshot'), findsNothing);
+    expect(find.byType(CapturedScreenshotCard), findsNothing);
   });
 }

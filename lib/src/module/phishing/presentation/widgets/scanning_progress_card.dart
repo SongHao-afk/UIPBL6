@@ -21,10 +21,12 @@ class ScanningProgressCard extends StatelessWidget {
             const SizedBox(width: 12),
             Expanded(
               child: Text(switch (state.phase) {
-                ScanPhase.queued => 'Queued for analysis',
-                ScanPhase.running => 'Running website analysis',
-                ScanPhase.validating => 'Validating URL',
-                _ => 'Submitting to U-PIG',
+                ScanPhase.queued => 'Đang chờ tới lượt',
+                ScanPhase.running => 'Đang phân tích trang',
+                ScanPhase.validating => 'Đang kiểm tra địa chỉ',
+                ScanPhase.submitting when state.scanId != null =>
+                  'Đang theo dõi tiếp lần quét',
+                _ => 'Đang gửi tới máy chủ',
               }, style: const TextStyle(fontWeight: FontWeight.w700)),
             ),
           ],
@@ -36,19 +38,19 @@ class ScanningProgressCard extends StatelessWidget {
         const SizedBox(height: 8),
         Text(
           state.phase == ScanPhase.queued
-              ? 'Waiting for a worker. Progress will update when the server begins.'
-              : 'Đang phân tích website và tra cứu thương hiệu để bổ sung thông tin cho kết quả U-PIG; quá trình này có thể mất vài phút.',
+              ? 'Máy chủ quét lần lượt từng trang. Trang này sẽ chạy ngay khi tới lượt.'
+              : 'Máy chủ đang mở trang, chụp ảnh, chấm điểm rồi tra thương hiệu. Thường mất dưới một phút.',
           style: const TextStyle(fontSize: 12, height: 1.5),
         ),
         const SizedBox(height: 12),
         TextButton.icon(
           onPressed: onStop,
           icon: const Icon(Icons.stop_circle_outlined),
-          label: const Text('Stop following'),
+          label: const Text('Dừng theo dõi'),
         ),
         const Text(
-          'Stops monitoring on this device. The server job is not cancelled.',
-          style: TextStyle(fontSize: 11),
+          'Chỉ dừng trên máy này, máy chủ vẫn quét tiếp.',
+          style: TextStyle(fontSize: 12),
         ),
       ],
     ),

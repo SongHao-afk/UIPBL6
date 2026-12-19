@@ -28,7 +28,7 @@ class HistoryCubit extends Cubit<HistoryState> {
       }
     } catch (_) {
       if (!isClosed && revision == _revision) {
-        _error('Could not load local scan history.');
+        _error('Không đọc được lịch sử quét.');
       }
     }
   }
@@ -54,7 +54,7 @@ class HistoryCubit extends Cubit<HistoryState> {
       await _delete(id);
       if (!isClosed) await load();
     } catch (_) {
-      if (!isClosed) _error('Could not delete this scan.');
+      if (!isClosed) _error('Không xoá được lần quét này.');
     }
   }
 
@@ -63,7 +63,7 @@ class HistoryCubit extends Cubit<HistoryState> {
       await _delete.clear();
       if (!isClosed) await load();
     } catch (_) {
-      if (!isClosed) _error('Could not clear scan history.');
+      if (!isClosed) _error('Không xoá được lịch sử quét.');
     }
   }
 

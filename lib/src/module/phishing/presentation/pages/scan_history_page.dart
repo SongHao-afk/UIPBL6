@@ -29,18 +29,18 @@ class ScanHistoryPage extends StatelessWidget {
                       children: [
                         Expanded(
                           child: Text(
-                            'Scan history',
+                            'Lịch sử quét',
                             style: Theme.of(context).textTheme.headlineSmall
                                 ?.copyWith(fontWeight: FontWeight.w700),
                           ),
                         ),
                         IconButton(
-                          tooltip: 'Refresh history',
+                          tooltip: 'Tải lại',
                           onPressed: state.loading ? null : cubit.load,
                           icon: const Icon(Icons.refresh),
                         ),
                         IconButton(
-                          tooltip: 'Clear all history',
+                          tooltip: 'Xoá toàn bộ lịch sử',
                           onPressed: state.items.isEmpty
                               ? null
                               : () async {
@@ -52,25 +52,24 @@ class ScanHistoryPage extends StatelessWidget {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 8),
-                    const Text('Your past checks, all in one place.'),
-                    const SizedBox(height: 20),
+                    const SizedBox(height: 14),
                     TextField(
                       onChanged: cubit.search,
                       decoration: const InputDecoration(
-                        hintText: 'Search URL',
+                        hintText: 'Tìm theo địa chỉ',
                         prefixIcon: Icon(Icons.search),
                       ),
                     ),
                     const SizedBox(height: 14),
                     Wrap(
                       spacing: 8,
+                      runSpacing: 4,
                       children: [
                         for (final (label, value)
                             in <(String, PredictionLabel?)>[
-                              ('All', null),
-                              ('Phishing', PredictionLabel.phishing),
-                              ('Benign', PredictionLabel.benign),
+                              ('Tất cả', null),
+                              ('Bị cảnh báo', PredictionLabel.phishing),
+                              ('Không cảnh báo', PredictionLabel.benign),
                             ])
                           ChoiceChip(
                             showCheckmark: false,

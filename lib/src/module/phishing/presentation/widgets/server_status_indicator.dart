@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../common/theme/app_theme.dart';
 import '../../cubit/server_status_cubit.dart';
 import '../../cubit/server_status_state.dart';
 import '../../domain/entity/server_status.dart';
@@ -13,26 +14,29 @@ class ServerStatusIndicator extends StatelessWidget {
     builder: (context, state) {
       final (text, color) = switch (state.connection) {
         ServerConnection.checking => (
-          'Checking server',
+          'Đang kiểm tra máy chủ',
           Theme.of(context).colorScheme.onSurfaceVariant,
         ),
         ServerConnection.offline => (
-          'Server offline',
+          'Mất kết nối máy chủ',
           Theme.of(context).colorScheme.error,
         ),
         ServerConnection.unavailable => (
-          'Model unavailable',
-          const Color(0xFFE7AD5D),
+          'Mô hình chưa sẵn sàng',
+          AppTheme.tone(context, RiskTone.caution),
         ),
         ServerConnection.ready when state.metadataError != null => (
-          'Service needs attention',
-          const Color(0xFFE7AD5D),
+          'Máy chủ cần kiểm tra',
+          AppTheme.tone(context, RiskTone.caution),
         ),
-        ServerConnection.ready => ('Model ready', const Color(0xFF60C5A5)),
+        ServerConnection.ready => (
+          'Sẵn sàng quét',
+          AppTheme.tone(context, RiskTone.safe),
+        ),
       };
       return Tooltip(
         message:
-            '$text. ${state.error ?? state.metadataError ?? 'Tap to refresh service status'}',
+            '$text. ${state.error ?? state.metadataError ?? 'Bấm để kiểm tra lại'}',
         child: ActionChip(
           avatar: Icon(Icons.circle, size: 9, color: color),
           label: Text(

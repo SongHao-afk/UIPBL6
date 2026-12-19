@@ -1,142 +1,198 @@
-# U-PIG Phishing Detection
+# U-PIGG – app kiểm tra trang web lừa đảo
 
-Flutter client cho FastAPI trong `../upig_phase2_resume_8epoch`. Mọi prediction trong app đến từ backend thật; không có checkpoint, inference, WebView hoặc dữ liệu demo trong Flutter.
+Dán một địa chỉ web vào app. Máy chủ U-PIG mở trang đó, đọc nội dung, chụp ảnh rồi cho biết trang có dấu hiệu lừa đảo không, vì sao và có thể liên quan tới thương hiệu nào. Điện thoại của bạn không phải mở trang đó.
 
-Cập nhật UI 10/11/2026: Scanner chỉ chạy Full Scan, bỏ bộ chọn Quick/Full. Giao diện navy–mint, form URL gọn hơn và bố cục hai cột trên desktop. Lịch sử Quick cũ vẫn đọc được. Analyzer sạch, 37 test đạt (1 live test mặc định skip), bao gồm dark/light ở 320/390/1280 px và cỡ chữ lớn. Ảnh preview có thể tạo bằng `flutter test test/ui_responsive_test.dart --dart-define=CAPTURE_UI=true`, lưu trong `build/ui-preview/`.
+App viết bằng Flutter, chạy trên Android, Windows và trình duyệt. App không tự chấm điểm, nên phải có máy chủ [BEPBL6](https://github.com/SongHao-afk/BEPBL6) đang chạy.
 
-## Backend configuration from .env
+- [Chạy app lần đầu](#chạy-app-lần-đầu)
+- [Cách sử dụng](#cách-sử-dụng)
+- [Đọc kết quả](#đọc-kết-quả)
+- [Khi gặp lỗi](#khi-gặp-lỗi)
+- [Tạo file APK](#tạo-file-apk)
+- [Dành cho người phát triển](#dành-cho-người-phát-triển)
 
-Copy `.env.example` to `.env` if needed. Set the full backend origin and key in `flutter_pbl6/.env`:
+## Chạy app lần đầu
 
-```dotenv
-APP_API_BASE_URL=http://103.157.205.235:1806
-APP_API_KEY=replace-with-your-backend-key
-APP_ALLOW_HTTP=true
+Cần có Flutter 3.35 trở lên (Dart 3.9). Điện thoại cần Android 7.0 trở lên và đã bật gỡ lỗi USB.
+
+### 1. Chạy máy chủ
+
+Cài máy chủ theo README của BEPBL6. Trong `.env` của máy chủ, đặt `API_KEY` là một chuỗi ngẫu nhiên do bạn tự chọn, rồi chạy:
+
+```powershell
+python -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 1
 ```
 
-`APP_API_KEY` must exactly match `API_KEY` on the running backend. Each variable needs its own line; `CORS_ORIGINS` belongs in backend configuration, never at the end of a key. An empty key omits the `X-API-Key` header for backends without key authentication.
+Phải có `--host 0.0.0.0` thì điện thoại mới gọi được vào máy tính.
 
-URL and key come only from this bundled file. Old addresses saved on the device and URL/key dart defines are ignored. Settings contains appearance, service status and history controls with no address editor. The full URL determines the port; `APP_API_PORT` is no longer used.
+### 2. Cấu hình app
 
-Stop and run/build again after changing `.env`; hot reload does not reload initialized dotenv configuration. The local `.env` is gitignored. Bundled keys can be extracted from the app; use appropriate server authentication for distributed builds. Keys are never displayed in the UI, saved in history/preferences or logged.
+```powershell
+git clone https://github.com/SongHao-afk/UIPBL6.git
+cd UIPBL6
+Copy-Item .env.example .env
+```
 
-For an emulator use `http://10.0.2.2:8000`, a phone can use the reachable LAN/public origin, and a desktop can use `http://127.0.0.1:8000`. For HTTPS set the HTTPS origin and `APP_ALLOW_HTTP=false`. Android reads this HTTP flag at build time. `scripts/verify_android_env.ps1 -AllCases` checks manifest flag parsing and restores the env file afterwards.
+Mở `.env` và sửa ba dòng này. Thiếu file `.env` thì app không build được.
 
-## Cấu trúc
+| Biến | Ý nghĩa |
+| --- | --- |
+| `APP_API_BASE_URL` | Địa chỉ máy chủ kèm cổng, không thêm đường dẫn phía sau |
+| `APP_API_KEY` | Giống hệt `API_KEY` trong `.env` của máy chủ |
+| `APP_ALLOW_HTTP` | `true` khi máy chủ dùng `http://`, `false` khi dùng `https://` |
+
+Chọn `APP_API_BASE_URL` theo nơi chạy app:
+
+| Chạy app trên | Địa chỉ |
+| --- | --- |
+| Điện thoại thật | `http://<IPv4 của máy tính>:8000`, lấy IPv4 bằng lệnh `ipconfig` |
+| Máy ảo Android | `http://10.0.2.2:8000` |
+| Windows hoặc Chrome trên cùng máy tính | `http://127.0.0.1:8000` |
+
+Điện thoại và máy tính phải chung một mạng. IP của máy tính thường đổi khi đổi mạng, lúc đó sửa lại `.env`.
+
+**Mỗi lần sửa `.env` phải dừng app và chạy lại từ đầu.** Hot reload không đọc lại file này.
+
+### 3. Chạy app
+
+```powershell
+flutter pub get
+flutter devices
+flutter run -d <mã thiết bị>
+```
+
+Muốn chạy trên Chrome thì thêm `CORS_ORIGINS=http://localhost:5200` vào `.env` của máy chủ, khởi động lại máy chủ, rồi chạy đúng cổng đó:
+
+```powershell
+flutter run -d chrome --web-hostname localhost --web-port 5200
+```
+
+Trang chủ hiện **Sẵn sàng quét** là app đã nối được với máy chủ.
+
+## Cách sử dụng
+
+### Quét một trang
+
+1. Ở tab **Quét**, dán địa chỉ vào ô **Địa chỉ trang web**. Chỉ gõ tên miền như `example.com` cũng được, app tự thêm `https://`.
+2. Bấm **Quét trang web**.
+3. Chờ kết quả, thường dưới một phút. Máy chủ quét lần lượt từng trang nên có thể phải đợi tới lượt.
+
+Giữ app mở ở tab Quét trong lúc chờ. Nếu chuyển tab, thoát ra màn hình chính hoặc bấm **Dừng theo dõi**, app ngừng chờ và lần quét đó không được lưu vào lịch sử, dù máy chủ vẫn quét tiếp.
+
+Chỉ quét được trang công khai dùng cổng mặc định. Địa chỉ trong mạng nội bộ bị máy chủ từ chối.
+
+### Xem lại
+
+Tab **Lịch sử** giữ 200 kết quả gần nhất trên máy. Bạn có thể tìm theo địa chỉ, lọc **Bị cảnh báo** hoặc **Không cảnh báo**, và xoá từng mục hay xoá hết.
+
+Máy chủ chỉ giữ ảnh chụp và phần giải thích khoảng một giờ. Mở lại kết quả cũ hơn thì vẫn còn kết luận, điểm và thương hiệu.
+
+### Cài đặt
+
+Tab **Cài đặt** để đổi giao diện sáng hoặc tối, kiểm tra kết nối máy chủ và xoá lịch sử. Địa chỉ máy chủ chỉ đổi được trong `.env`.
+
+## Đọc kết quả
+
+### Kết luận
+
+| App hiện | Nghĩa là |
+| --- | --- |
+| **Nhiều khả năng là trang lừa đảo** | Bị báo lừa đảo, điểm từ 80% trở lên. Đừng nhập thông tin hay chuyển tiền |
+| **Trang này đáng nghi** | Đã vượt ngưỡng cảnh báo nhưng điểm dưới 80%. Kiểm tra kỹ địa chỉ trước |
+| **Chưa đủ thông tin để kết luận** | Không đọc được trang nên chỉ xét địa chỉ. Đừng xem đây là an toàn |
+| **Chưa đủ dấu hiệu lừa đảo, nhưng nên cẩn thận** | Chưa tới ngưỡng, nhưng đã quá nửa ngưỡng |
+| **Chưa thấy dấu hiệu lừa đảo** | Điểm thấp |
+
+**Điểm nghi ngờ** càng cao càng đáng ngờ. Vạch trên thanh điểm là ngưỡng cảnh báo. Ngưỡng này khác nhau tuỳ máy chủ lấy được những dữ liệu nào.
+
+### Các phần còn lại
+
+- **Giải thích kết quả:** lý do và việc nên làm. Phần nguồn dẫn chứng có thể hiện sau vài chục giây.
+- **Thương hiệu:** thương hiệu có thể liên quan và tên miền có khớp với kho thương hiệu không. Phần này để tham khảo, không tính vào điểm và không chứng minh ai là chủ trang.
+- **Ảnh chụp trang:** trang trông thế nào khi máy chủ mở. Bấm vào để phóng to.
+- **Dữ liệu đã phân tích:** máy chủ dùng được những gì trong địa chỉ, nội dung và ảnh chụp, kèm lý do nếu thiếu.
+- **Sao chép** và **Thông số quét:** chép kết quả để gửi người khác, hoặc xem số liệu chi tiết.
+
+Đây là đánh giá tự động và có thể sai cả hai chiều: trang thật bị báo đáng nghi, hoặc trang lừa đảo không bị phát hiện.
+
+## Khi gặp lỗi
+
+| Hiện tượng | Cách xử lý |
+| --- | --- |
+| **Mất kết nối máy chủ** | Mở `http://<địa chỉ máy chủ>:8000/ready` bằng trình duyệt trên điện thoại. Không thấy `{"ready":true}` thì kiểm tra máy chủ đã chạy chưa, hai máy có chung mạng không, IP trong `.env` còn đúng không và tường lửa Windows có chặn Python không |
+| Máy chủ từ chối khoá API | `APP_API_KEY` và `API_KEY` phải giống hệt nhau. Sửa xong thì chạy lại app |
+| **Mô hình chưa sẵn sàng** | Máy chủ chưa nạp được mô hình, xem log của máy chủ |
+| Chạy được trên điện thoại nhưng Chrome báo mất kết nối | Kiểm tra `CORS_ORIGINS` và chạy app đúng cổng 5200 |
+| App không mở được, báo kiểm tra cấu hình | Xem lại `APP_API_BASE_URL`. Dùng `http://` thì `APP_ALLOW_HTTP` phải là `true` |
+| Không có nguồn dẫn chứng, hoặc không kết nối được Brand Discovery | Quét lại trang đó. Nếu vẫn lỗi, kiểm tra `RAG_EXPLAIN_URL` và `BRAND_DISCOVERY_URL` trong `.env` của máy chủ |
+| Quét quá lâu | Bấm **Theo dõi tiếp** nếu có, app sẽ chờ tiếp đúng lần quét đó |
+
+## Tạo file APK
+
+```powershell
+flutter build apk --release
+```
+
+File nằm ở `build/app/outputs/flutter-apk/app-release.apk`.
+
+- Địa chỉ máy chủ và `APP_API_KEY` nằm luôn trong APK và có thể bị lấy ra. Chỉ gửi APK cho người bạn tin.
+- Bản này ký bằng khoá debug, đủ để cài thử. Muốn phát hành thì phải tạo khoá ký riêng.
+
+App dùng mã `com.example.flutter_pbl6.v2` nên cài được song song với bản U-PIG cũ. Muốn tách thêm một bản nữa thì sửa `applicationId` trong `android/app/build.gradle.kts` và `android:label` trong `android/app/src/main/AndroidManifest.xml`. Giữ nguyên `namespace`.
+
+## Dành cho người phát triển
+
+### Cấu trúc
 
 ```text
-lib/main.dart                         # await DI rồi runApp
-lib/src/common/
-  theme/                              # Material 3 dark/light
-  utils/                              # URL validation
-  widgets/                            # responsive constraints, card, heading
+lib/main.dart                  Khởi tạo rồi chạy app
+lib/src/common/                Giao diện chung, kiểm tra địa chỉ, định dạng số
 lib/src/core/
-  app/                                # providers, lifecycle, navigation shell
-  config/                             # dotenv config, appearance store/Cubit
-  di/                                 # GetIt tập trung
-  network/                            # Dio, interceptor, error mapping
-  router/                             # result route
+  app/                         Khung app và thanh điều hướng
+  config/                      Đọc .env, lưu cài đặt
+  di/                          Đăng ký GetIt
+  network/                     Dio và đổi lỗi thành thông báo
+  router/                      Mở trang kết quả
 lib/src/module/phishing/
-  domain/{entity,repository,usecase}/  # immutable typed entities, abstractions
-  data/{api,model,datasource,repository}/
-  cubit/                              # Scan, History, ServerStatus
-  presentation/{pages,widgets}/        # Scanner, Result, Detail, History, Settings
-test/                                 # unit, widget, contract, opt-in live test
+  domain/                      Entity, interface, use case
+  data/                        Gọi API, DTO, lưu lịch sử
+  cubit/                       Trạng thái quét, lịch sử, máy chủ
+  presentation/                Trang, widget, câu chữ kết luận
+test/                          Unit, widget và contract test
 ```
 
-Luồng: `Widget → Cubit → UseCase → Repository interface → Repository implementation → RemoteDataSource → PhishingApi → Dio → FastAPI`.
+Luồng gọi: Widget → Cubit → UseCase → Repository → DataSource → API → máy chủ.
 
-GetIt đăng ký singleton/lazy singleton cho preferences, Dio, API, datasources, repositories và stateless use cases. Các Cubit là factory, được `BlocProvider(create:)` sở hữu và dispose. Settings có Cubit/store riêng. Widgets không gọi API hoặc storage; domain không import Flutter, Dio hay data layer. DTO viết tay, không cần code generation.
+### API đang dùng
 
-Một MaterialApp, bottom navigation trên điện thoại, NavigationRail trên màn hình rộng. Result/Detail mở bằng Navigator từ response thật hoặc bản ghi history. Giao diện tiếng Anh; dark/light/system preference lưu local.
+| Đường dẫn | Dùng để |
+| --- | --- |
+| `GET /health`, `GET /api/v1/model` | Trạng thái máy chủ và mô hình |
+| `POST /api/v1/scans` | Tạo lần quét, gửi kèm `"explain": true` |
+| `GET /api/v1/scans/{id}` | Hỏi kết quả, 2 giây một lần |
+| `GET /api/v1/scans/{id}/explanation` | Phần giải thích và nguồn dẫn chứng |
+| `GET /api/v1/scans/{id}/screenshot` | Ảnh chụp trang |
 
-## Chạy backend và app
+App không tự gửi lại `POST` khi lỗi để tránh tạo hai lần quét. Các thời gian chờ đặt trong `.env`, xem `.env.example`.
 
-Giữ Flutter SDK hiện có; phiên kiểm tra dùng Flutter 3.35.1 / Dart 3.9.0. Backend cần dependencies và ba file trong `models/`: `upig_phase1_best.pt`, `upig_phase2_resume_best.pt`, `decision_thresholds_val.json`. Xem README backend để cài Python/Playwright Chromium.
-
-```powershell
-# Terminal backend, dùng một worker vì queue nằm trong process
-cd upig_phase2_resume_8epoch
-python -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 1
-
-# Terminal Flutter
-cd flutter_pbl6
-flutter pub get
-
-# Android Emulator
-flutter run -d <emulator-id>
-
-# Điện thoại Android thật: cùng Wi-Fi, thay bằng IPv4 LAN của PC
-flutter run -d <phone-id>
-
-# Windows cùng máy backend
-flutter run -d windows
-
-# Web debug: đặt CORS_ORIGINS=http://localhost:5200 trong .env backend rồi restart
-flutter run -d chrome --web-hostname localhost --web-port 5200
-
-# Khi deploy HTTPS: đặt APP_ALLOW_HTTP=false trong .env trước khi build
-flutter build apk --release
-flutter build web
-```
-
-LAN cần backend bind `0.0.0.0` và firewall cho phép port trong mạng tin cậy. `localhost` trên điện thoại không phải PC. Backend origin is configured only through `.env`. URL server không nhận credentials/path/query/fragment.
-
-Android INTERNET permission nằm trong main manifest; main manifest lấy chính sách cleartext từ `APP_ALLOW_HTTP` trong .env khi build. iOS giữ ATS mặc định, dùng HTTPS cho API iOS. macOS có network-client entitlement. Web cần CORS đúng origin và port ở backend; không thêm Access-Control-Allow-Origin từ Flutter. Web HTTPS cần API HTTPS để tránh mixed content.
-
-API key: set `APP_API_KEY` in `.env` to match `API_KEY` on the backend. The app sends `X-API-Key` only when non-empty. Dio does not follow redirects to avoid forwarding the key to another origin.
-
-Thông số tùy chọn: `APP_POLL_INTERVAL_MS=2000`, `APP_SCAN_TIMEOUT_SECONDS=180`; dùng giá trị dương hợp lý.
-
-## Hành vi
-
-- Scanner chỉ có Full Scan, gọi POST `/api/v1/scans` một lần. HTTP 202 chỉ tạo job; polling GET `/api/v1/scans/{id}` tuần tự, không request chồng nhau. Chỉ completed có result hợp lệ mới tạo prediction/history. Không còn nút hoặc nhánh Quick Scan cho lượt quét mới; bản ghi Quick cũ vẫn được đọc đúng.
-- Poll mỗi 2 giây, tối đa 3 retry GET tạm thời, đọc Retry-After; deadline tổng 180 giây kể cả submit. Không tự retry POST. Retry do người dùng tạo yêu cầu mới.
-- Stop following, đổi tab, background và dispose dừng theo dõi, bỏ phản hồi muộn. Backend không có cancel endpoint; server job có thể tiếp tục.
-- Progress indeterminate, không bịa phần trăm. Probability/threshold/mode/features/capture status/thời gian lấy từ API. Full trả URL-only/partial có giải thích fallback; warning server được giữ lại.
-- Không mở URL, tải favicon, chụp ảnh hoặc hiển thị screenshot preview trên client.
-- History tối đa 200 kết quả thành công, serialize từng record; bỏ record hỏng, giữ record tốt; mutation tuần tự tránh lost writes. Lỗi lưu history không làm mất prediction đã nhận.
-- Search/filter/date local/xóa từng mục/Clear All có xác nhận. Không lưu API key, HTML hoặc screenshot. URL có thể mang thông tin cá nhân; người dùng có thể xóa toàn bộ.
-- Health phân biệt offline/model unavailable/ready. Settings hiển thị device/epoch khi metadata có dữ liệu. Lỗi 401/404/422/429/503/5xx/timeout/network/malformed có thông báo dễ hiểu, không đưa stack trace lên UI.
-
-## Kiểm tra
+### Kiểm tra trước khi push
 
 ```powershell
-dart format .
 flutter analyze
 flutter test
-flutter build apk --debug --no-pub
 ```
 
-Mock prediction chỉ nằm trong test. Suite mặc định không cần backend/checkpoint. Bao phủ URL/DTO/enums, endpoint/method/body/header, error mapping/Retry-After, scan success/failure/queued/running/completed/timeout/cancel/close/duplicate submit, storage roundtrip/concurrent saves/delete, health states, input/mode/progress/error/result/fallback/history, navigation và màn hình thấp có keyboard.
-
-Kết quả kiểm tra trong phiên triển khai: format không còn thay đổi; analyze không có issue; 31 test đạt, 1 live test mặc định skip; APK debug và Web đã build thành công. Web build có cảnh báo font CupertinoIcons từ framework và gợi ý Wasm, không làm build thất bại. App sử dụng Material icons. Chưa build iOS/macOS trên máy Windows.
-
-Test live mặc định skip; opt-in gửi URL công khai `https://example.org` và đối chiếu threshold với metadata thật:
+Các test này không cần máy chủ. Muốn thử với máy chủ thật đang khai báo trong `.env`:
 
 ```powershell
 flutter test test/live_backend_test.dart --dart-define=RUN_LIVE_UPIG=true --reporter expanded
 ```
 
-Đã chạy live tại workspace với checkpoint epoch 8, CUDA:
+Nếu sửa cách Android đọc `APP_ALLOW_HTTP`, chạy thêm `scripts/verify_android_env.ps1 -AllCases`. Script này sửa tạm `.env` rồi trả lại như cũ.
 
-| Scan | Prediction | Probability | Threshold | Modalities |
-| --- | --- | --- | --- | --- |
-| Quick | BENIGN | 0.03452691 | 0.53 | URL |
-| Full | BENIGN | 0.00401905 | 0.25 | mode full, HTML CAPTURED, screenshot CAPTURED |
+`.env` đã nằm trong `.gitignore`. Đừng đưa khoá API vào `.env.example`, code hay README.
 
-Đây là bằng chứng chạy thử một URL, không phải metric chất lượng, dữ liệu runtime hoặc cam kết kết quả lần sau. Lần chạy sandbox đầu nhận HTTP 500 vì tldextract không khóa được cache trong Python site-packages; chạy backend với quyền cache phù hợp đã kiểm chứng thành công, không đổi source backend.
+### Giới hạn
 
-Build Android đầu gặp Kotlin incremental cache do Pub cache ở C: và project ở E:. Gradle fallback vẫn tạo APK; `kotlin.incremental=false` tránh lỗi khác ổ đĩa này.
-
-## Kiểm chứng end-to-end trên thiết bị
-
-1. Test connection: Model ready, đúng epoch/device.
-2. Nhập domain hợp lệ rồi bấm Scan Website; app tự chạy Full Scan, không cần chọn chế độ.
-3. Quan sát queued/running, đối chiếu result GET theo scan ID. Khi crawler bị chặn, kiểm tra fallback/warning/modality unavailable.
-4. Mở history, restart app, kiểm tra kết quả giữ nguyên; thử search/filter/delete/Clear All.
-5. Ngắt server/mạng, sai key, model chưa load; kiểm tra thông báo. Dừng theo dõi hoặc đổi tab lúc scan đang chạy: UI không mở result muộn.
-
-## Giới hạn
-
-Không có Android/iOS device kết nối trong phiên này: APK build và widget tests không thay thế chạy trực tiếp emulator/điện thoại. iOS/macOS cần Xcode trên macOS. Release signing còn theo template project; cần keystore/distribution signing trước phát hành. SharedPreferences không phải DB mã hóa, không resume job sau khi process app bị kill. Backend không cung cấp history/cancel/image endpoint; client không giả lập chúng. AI prediction không chứng nhận website an toàn.
+- App chưa được build cho iOS và macOS. Hai bản này cần máy Mac, và iOS cần máy chủ HTTPS.
+- Lịch sử lưu trên máy không được mã hoá, và có cả địa chỉ đã quét. Khoá API không được lưu vào lịch sử.

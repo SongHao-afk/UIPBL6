@@ -41,7 +41,9 @@ class _UrlInputCardState extends State<UrlInputCard> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Clipboard is unavailable. Paste the URL manually.'),
+            content: Text(
+              'Không đọc được bộ nhớ tạm. Hãy dán địa chỉ thủ công.',
+            ),
           ),
         );
       }
@@ -111,13 +113,13 @@ class _UrlInputCardState extends State<UrlInputCard> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Full website scan',
+                        'Quét toàn bộ trang',
                         style: Theme.of(context).textTheme.titleMedium
                             ?.copyWith(fontWeight: FontWeight.w700),
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'URL, page content and visual clues.',
+                        'Xét địa chỉ, nội dung và ảnh chụp trang.',
                         style: TextStyle(
                           fontSize: 12,
                           height: 1.5,
@@ -131,11 +133,10 @@ class _UrlInputCardState extends State<UrlInputCard> {
             ),
             const SizedBox(height: 20),
             Text(
-              'WEBSITE ADDRESS',
+              'Địa chỉ trang web',
               style: TextStyle(
-                fontSize: 10,
-                letterSpacing: 1.8,
-                fontWeight: FontWeight.w700,
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
                 color: scheme.onSurfaceVariant,
               ),
             ),
@@ -156,7 +157,7 @@ class _UrlInputCardState extends State<UrlInputCard> {
                 }
               },
               decoration: InputDecoration(
-                hintText: 'Paste or enter a website URL',
+                hintText: 'Dán hoặc nhập địa chỉ',
                 hintStyle: TextStyle(
                   fontSize: 13,
                   color: scheme.onSurfaceVariant.withValues(alpha: .65),
@@ -169,7 +170,7 @@ class _UrlInputCardState extends State<UrlInputCard> {
                   size: 21,
                 ),
                 suffixIcon: IconButton(
-                  tooltip: state.url.isEmpty ? 'Paste URL' : 'Clear URL',
+                  tooltip: state.url.isEmpty ? 'Dán địa chỉ' : 'Xoá địa chỉ',
                   onPressed: state.busy
                       ? null
                       : () {
@@ -195,8 +196,8 @@ class _UrlInputCardState extends State<UrlInputCard> {
                   onPressed: state.busy ? null : () => _paste(cubit),
                   icon: const Icon(Icons.content_paste_rounded, size: 14),
                   label: const Text(
-                    'Paste another link',
-                    style: TextStyle(fontSize: 11),
+                    'Dán liên kết khác',
+                    style: TextStyle(fontSize: 12),
                   ),
                 ),
               )
@@ -204,9 +205,9 @@ class _UrlInputCardState extends State<UrlInputCard> {
               Padding(
                 padding: const EdgeInsets.only(top: 10, bottom: 4),
                 child: Text(
-                  'A domain like example.com works too.',
+                  'Chỉ cần tên miền như example.com cũng được.',
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: 12,
                     color: scheme.onSurfaceVariant,
                   ),
                 ),
@@ -241,7 +242,7 @@ class _UrlInputCardState extends State<UrlInputCard> {
                     const SizedBox(width: 10),
                     Flexible(
                       child: Text(
-                        state.busy ? 'Scanning website...' : 'Scan Website',
+                        state.busy ? 'Đang quét…' : 'Quét trang web',
                         style: const TextStyle(
                           fontWeight: FontWeight.w700,
                           fontSize: 15,
@@ -261,19 +262,21 @@ class _UrlInputCardState extends State<UrlInputCard> {
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(
-                  Icons.lock_outline_rounded,
-                  size: 13,
-                  color: scheme.onSurfaceVariant,
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: Icon(
+                    Icons.lock_outline_rounded,
+                    size: 14,
+                    color: scheme.onSurfaceVariant,
+                  ),
                 ),
-                const SizedBox(width: 6),
+                const SizedBox(width: 8),
                 Flexible(
                   child: Text(
-                    'Analyzed by U-PIG. Results saved on this device.',
-                    textAlign: TextAlign.center,
+                    'Địa chỉ được gửi tới máy chủ U-PIG. Kết quả lưu trên máy này.',
                     style: TextStyle(
-                      fontSize: 10,
-                      height: 1.6,
+                      fontSize: 12,
+                      height: 1.5,
                       color: scheme.onSurfaceVariant,
                     ),
                   ),

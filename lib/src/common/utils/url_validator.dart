@@ -1,13 +1,13 @@
 abstract final class UrlValidator {
   static String normalize(String input) {
     var value = input.trim();
-    if (value.isEmpty) throw const FormatException('Enter a website URL.');
+    if (value.isEmpty) throw const FormatException('Nhập địa chỉ trang web.');
     if (value.length > 2048) {
-      throw const FormatException('URL must be at most 2048 characters.');
+      throw const FormatException('Địa chỉ dài quá 2048 ký tự.');
     }
     if (RegExp(r'\s|[\x00-\x1f\x7f\\]').hasMatch(value) ||
         RegExp(r'%(?![0-9a-fA-F]{2})').hasMatch(value)) {
-      throw const FormatException('This URL contains invalid characters.');
+      throw const FormatException('Địa chỉ có ký tự không hợp lệ.');
     }
     if (!RegExp(r'^[a-zA-Z][a-zA-Z0-9+.-]*:').hasMatch(value)) {
       value = 'https://$value';
@@ -18,19 +18,19 @@ abstract final class UrlValidator {
         uri.host.isEmpty ||
         uri.userInfo.isNotEmpty) {
       throw const FormatException(
-        'Use a valid HTTP or HTTPS website URL without credentials.',
+        'Địa chỉ phải là trang web HTTP hoặc HTTPS, không kèm tài khoản.',
       );
     }
     try {
       if (uri.port < 1 || uri.port > 65535) {
-        throw const FormatException('Invalid URL port.');
+        throw const FormatException('Cổng trong địa chỉ không hợp lệ.');
       }
     } on FormatException {
-      throw const FormatException('Invalid URL port.');
+      throw const FormatException('Cổng trong địa chỉ không hợp lệ.');
     }
     if (value.length > 2048) {
       throw const FormatException(
-        'URL must be at most 2048 characters including https://.',
+        'Địa chỉ dài quá 2048 ký tự, tính cả https://.',
       );
     }
     return uri.toString();

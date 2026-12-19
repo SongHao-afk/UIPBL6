@@ -160,7 +160,11 @@ void main() {
         home: ScanResultPage(result: result, type: ScanType.quick),
       ),
     );
-    await tester.scrollUntilVisible(find.byType(BrandAnalysisCard), 250);
+    await tester.scrollUntilVisible(
+      find.byType(BrandAnalysisCard),
+      250,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.byType(BrandAnalysisCard), findsOneWidget);
     expect(find.textContaining('Kết quả Phishing'), findsNothing);
   });
@@ -180,6 +184,7 @@ void main() {
       await tester.scrollUntilVisible(
         find.text('Thông tin thương hiệu tạm thời không khả dụng'),
         250,
+        scrollable: find.byType(Scrollable).first,
       );
       expect(
         find.text('Thông tin thương hiệu tạm thời không khả dụng'),

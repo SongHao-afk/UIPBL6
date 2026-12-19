@@ -25,7 +25,7 @@ class UPigApp extends StatelessWidget {
     child: BlocBuilder<SettingsCubit, SettingsState>(
       buildWhen: (a, b) => a.theme != b.theme,
       builder: (context, settings) => MaterialApp(
-        title: 'U-PIG',
+        title: 'U-PIGG',
         debugShowCheckedModeBanner: false,
         theme: AppTheme.light,
         darkTheme: AppTheme.dark,
@@ -124,15 +124,15 @@ class _AppShellState extends State<_AppShell> with WidgetsBindingObserver {
                           destinations: const [
                             NavigationRailDestination(
                               icon: Icon(Icons.radar),
-                              label: Text('Scanner'),
+                              label: Text('Quét'),
                             ),
                             NavigationRailDestination(
                               icon: Icon(Icons.history),
-                              label: Text('History'),
+                              label: Text('Lịch sử'),
                             ),
                             NavigationRailDestination(
                               icon: Icon(Icons.tune),
-                              label: Text('Settings'),
+                              label: Text('Cài đặt'),
                             ),
                           ],
                         ),
@@ -151,17 +151,17 @@ class _AppShellState extends State<_AppShell> with WidgetsBindingObserver {
                       NavigationDestination(
                         icon: Icon(Icons.radar_outlined),
                         selectedIcon: Icon(Icons.radar),
-                        label: 'Scanner',
+                        label: 'Quét',
                       ),
                       NavigationDestination(
                         icon: Icon(Icons.history_outlined),
                         selectedIcon: Icon(Icons.history),
-                        label: 'History',
+                        label: 'Lịch sử',
                       ),
                       NavigationDestination(
                         icon: Icon(Icons.tune_outlined),
                         selectedIcon: Icon(Icons.tune),
-                        label: 'Settings',
+                        label: 'Cài đặt',
                       ),
                     ],
                   ),

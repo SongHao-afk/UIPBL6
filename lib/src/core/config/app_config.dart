@@ -4,15 +4,35 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 abstract final class AppConfig {
   // Bundled configuration is loaded before Dio is created.
   static String get apiKey => (_env('APP_API_KEY') ?? '').trim();
-  static const pollInterval = Duration(
-    milliseconds: int.fromEnvironment(
+  // Keep the existing --dart-define overrides for scans and polling.
+  static int _positive(String key, int fallback, {int define = 0}) {
+    if (define > 0) return define;
+    final value = int.tryParse(_env(key)?.trim() ?? '');
+    return value != null && value > 0 ? value : fallback;
+  }
+
+  static Duration get connectTimeout =>
+      Duration(seconds: _positive('APP_CONNECT_TIMEOUT_SECONDS', 30));
+  static Duration get sendTimeout =>
+      Duration(seconds: _positive('APP_SEND_TIMEOUT_SECONDS', 60));
+  static Duration get receiveTimeout =>
+      Duration(seconds: _positive('APP_RECEIVE_TIMEOUT_SECONDS', 300));
+  static Duration get pollInterval => Duration(
+    milliseconds: _positive(
       'APP_POLL_INTERVAL_MS',
-      defaultValue: 2000,
+      2000,
+      define: const int.fromEnvironment('APP_POLL_INTERVAL_MS'),
     ),
   );
-  static const scanTimeout = Duration(
-    seconds: int.fromEnvironment('APP_SCAN_TIMEOUT_SECONDS', defaultValue: 180),
+  static Duration get scanTimeout => Duration(
+    seconds: _positive(
+      'APP_SCAN_TIMEOUT_SECONDS',
+      600,
+      define: const int.fromEnvironment('APP_SCAN_TIMEOUT_SECONDS'),
+    ),
   );
+  static Duration get explanationTimeout =>
+      Duration(seconds: _positive('APP_EXPLANATION_TIMEOUT_SECONDS', 600));
 
   static Future<void> load() async {
     if (!dotenv.isInitialized) await dotenv.load(fileName: '.env');

@@ -20,14 +20,14 @@ class EmptyHistoryView extends StatelessWidget {
         ),
         const SizedBox(height: 24),
         Text(
-          filtered ? 'No matching scans' : 'Your scans start here',
+          filtered ? 'Không có lần quét nào khớp' : 'Chưa có lần quét nào',
           style: Theme.of(context).textTheme.titleLarge,
         ),
         const SizedBox(height: 10),
         Text(
           filtered
-              ? 'Try another URL or change the filter.'
-              : 'Completed scans are saved on this device.\nYour history is empty until your first result.',
+              ? 'Thử địa chỉ khác hoặc đổi bộ lọc.'
+              : 'Kết quả quét xong sẽ được lưu ở đây, trên máy này.',
           textAlign: TextAlign.center,
           style: const TextStyle(height: 1.6),
         ),
@@ -35,7 +35,7 @@ class EmptyHistoryView extends StatelessWidget {
         FilledButton.icon(
           onPressed: onScan,
           icon: const Icon(Icons.radar),
-          label: const Text('Go to Scanner'),
+          label: Text(filtered ? 'Quét trang mới' : 'Quét trang đầu tiên'),
         ),
       ],
     ),
@@ -46,18 +46,18 @@ Future<bool> confirmClearHistory(BuildContext context) async =>
     await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Clear all scan history?'),
+        title: const Text('Xoá toàn bộ lịch sử quét?'),
         content: const Text(
-          'This removes saved URLs and results from this device. This cannot be undone.',
+          'Mọi địa chỉ và kết quả đã lưu trên máy này sẽ bị xoá, không khôi phục được.',
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Keep history'),
+            child: const Text('Giữ lại'),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Clear all'),
+            child: const Text('Xoá hết'),
           ),
         ],
       ),

@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
+import '../../../../common/theme/app_theme.dart';
+import '../../../../common/utils/percent.dart';
 import '../../../../common/widgets/surface_card.dart';
 import '../../domain/entity/scan_history_item.dart';
 import '../../domain/entity/prediction_result.dart';
+import '../utils/result_verdict.dart';
+import 'prediction_result_card.dart' show RiskToneIcon;
 
 class ScanHistoryTile extends StatelessWidget {
   const ScanHistoryTile({
@@ -14,12 +18,11 @@ class ScanHistoryTile extends StatelessWidget {
   final VoidCallback onOpen, onDelete;
   @override
   Widget build(BuildContext context) {
-    final color = item.result.label == PredictionLabel.phishing
-        ? Theme.of(context).colorScheme.error
-        : Theme.of(context).colorScheme.primary;
+    final verdict = ResultVerdict.of(item.result);
+    final color = AppTheme.tone(context, verdict.tone);
     final date = item.date.toLocal();
     final stamp =
-        '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')} ${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';
+        '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year} ${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: InkWell(
@@ -29,13 +32,7 @@ class ScanHistoryTile extends StatelessWidget {
           padding: const EdgeInsets.all(18),
           child: Row(
             children: [
-              Icon(
-                item.result.label == PredictionLabel.phishing
-                    ? Icons.gpp_maybe_outlined
-                    : Icons.verified_user_outlined,
-                color: color,
-                size: 28,
-              ),
+              Icon(verdict.tone.icon, color: color, size: 28),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
@@ -53,28 +50,29 @@ class ScanHistoryTile extends StatelessWidget {
                       runSpacing: 5,
                       children: [
                         Text(
-                          item.result.label.wire,
+                          verdict.shortLabel,
                           style: TextStyle(
-                            fontSize: 11,
+                            fontSize: 12,
                             fontWeight: FontWeight.w700,
                             color: color,
                           ),
                         ),
                         Text(
-                          '${(item.result.probability * 100).toStringAsFixed(2)}%',
+                          formatPercent(item.result.probability),
                           style: const TextStyle(fontSize: 12),
                         ),
-                        Text(
-                          item.type == ScanType.quick ? 'Quick' : 'Full',
-                          style: const TextStyle(fontSize: 12),
-                        ),
+                        if (item.type == ScanType.quick)
+                          const Text(
+                            'Quét nhanh',
+                            style: TextStyle(fontSize: 12),
+                          ),
                       ],
                     ),
                     const SizedBox(height: 6),
                     Text(
                       stamp,
                       style: TextStyle(
-                        fontSize: 11,
+                        fontSize: 12,
                         color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                     ),
@@ -83,7 +81,7 @@ class ScanHistoryTile extends StatelessWidget {
               ),
               IconButton(
                 onPressed: onDelete,
-                tooltip: 'Delete scan',
+                tooltip: 'Xoá lần quét',
                 icon: const Icon(Icons.delete_outline, size: 20),
               ),
             ],

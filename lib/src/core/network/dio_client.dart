@@ -6,9 +6,9 @@ Dio createDio(String baseUrl) => Dio(
   BaseOptions(
     baseUrl: AppConfig.validateBaseUrl(baseUrl),
     followRedirects: false,
-    connectTimeout: const Duration(seconds: 10),
-    receiveTimeout: const Duration(seconds: 45),
-    sendTimeout: const Duration(seconds: 15),
+    connectTimeout: AppConfig.connectTimeout,
+    receiveTimeout: AppConfig.receiveTimeout,
+    sendTimeout: AppConfig.sendTimeout,
     headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
   ),
 )..interceptors.add(NetworkInterceptor(AppConfig.apiKey));

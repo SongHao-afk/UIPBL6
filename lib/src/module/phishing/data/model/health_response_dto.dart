@@ -14,6 +14,9 @@ class HealthResponseDto {
         modelError: JsonReader.optionalString(json['model_error']),
         active: JsonReader.integer(queue['active'] ?? 0),
         capacity: JsonReader.integer(queue['capacity'] ?? 0),
+        explanationEnabled: json['explanation_enabled'] is bool
+            ? json['explanation_enabled'] as bool
+            : null,
       ),
     );
   }

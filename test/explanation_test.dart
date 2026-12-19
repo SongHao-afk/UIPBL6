@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_pbl6/src/module/phishing/data/model/prediction_response_dto.dart';
@@ -222,33 +223,37 @@ void main() {
     expect(find.byType(LinearProgressIndicator), findsNothing);
   });
 
-  testWidgets('benign from the address alone is amber but keeps benign headings', (
-    tester,
-  ) async {
-    final json = {
-      ...explanationJson(),
-      'label': 'BENIGN',
-      'level': 'medium',
-      'headline': 'Chưa đủ thông tin để kết luận',
-      'summary':
-          'Hệ thống không đọc được nội dung và không chụp được ảnh trang exazmks.com.',
-    };
-    final completed = {...completedJson(), 'explanation': json};
-    final body = ScanExplanationDto.fromJson(completed).body!;
-    expect(body.benign, isTrue);
-    expect(body.level, SuspicionLevel.medium);
-    expect(ScanExplanationDto.fromJson(completedJson()).body!.benign, isFalse);
-    await pumpCard(
-      tester,
-      fullResult(),
-      (_) async => ScanExplanationDto.fromJson(completed),
-    );
-    await tester.pump();
-    expect(find.text('Chưa đủ thông tin để kết luận'), findsOneWidget);
-    expect(find.byIcon(Icons.warning_amber_rounded), findsOneWidget);
-    expect(find.text('Vì sao chưa thấy đáng ngờ'), findsOneWidget);
-    expect(find.text('Dấu hiệu khiến trang bị nghi ngờ'), findsNothing);
-  });
+  testWidgets(
+    'benign from the address alone is amber but keeps benign headings',
+    (tester) async {
+      final json = {
+        ...explanationJson(),
+        'label': 'BENIGN',
+        'level': 'medium',
+        'headline': 'Chưa đủ thông tin để kết luận',
+        'summary':
+            'Hệ thống không đọc được nội dung và không chụp được ảnh trang exazmks.com.',
+      };
+      final completed = {...completedJson(), 'explanation': json};
+      final body = ScanExplanationDto.fromJson(completed).body!;
+      expect(body.benign, isTrue);
+      expect(body.level, SuspicionLevel.medium);
+      expect(
+        ScanExplanationDto.fromJson(completedJson()).body!.benign,
+        isFalse,
+      );
+      await pumpCard(
+        tester,
+        fullResult(),
+        (_) async => ScanExplanationDto.fromJson(completed),
+      );
+      await tester.pump();
+      expect(find.text('Chưa đủ thông tin để kết luận'), findsOneWidget);
+      expect(find.byIcon(Icons.warning_amber_rounded), findsOneWidget);
+      expect(find.text('Vì sao chưa thấy đáng ngờ'), findsOneWidget);
+      expect(find.text('Dấu hiệu khiến trang bị nghi ngờ'), findsNothing);
+    },
+  );
 
   testWidgets('card fits a narrow phone with large text', (tester) async {
     tester.view.physicalSize = const Size(320, 2400);
@@ -325,9 +330,29 @@ void main() {
       (_) async => ScanExplanationDto.fromJson({'status': 'running'}),
       maxWait: Duration.zero,
     );
-    await tester.pump();
+    await tester.pump(Duration.zero);
     expect(find.textContaining('chưa xong sau'), findsOneWidget);
   });
+
+  testWidgets(
+    'the explanation deadline covers a stalled GET and ignores late data',
+    (tester) async {
+      final pending = Completer<ScanExplanation>();
+      await pumpCard(
+        tester,
+        fullResult(),
+        (_) => pending.future,
+        maxWait: const Duration(minutes: 10),
+      );
+      await tester.pump(const Duration(minutes: 6));
+      expect(find.textContaining('Đang tạo phần giải thích'), findsOneWidget);
+      await tester.pump(const Duration(minutes: 4));
+      expect(find.textContaining('chưa xong sau 10 phút'), findsOneWidget);
+      pending.complete(ScanExplanationDto.fromJson(completedJson()));
+      await tester.pump();
+      expect(find.textContaining('chưa xong sau 10 phút'), findsOneWidget);
+    },
+  );
 
   testWidgets('result page shows the explanation after the brand card', (
     tester,

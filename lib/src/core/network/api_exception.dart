@@ -9,13 +9,13 @@ abstract final class ApiException {
     if (error is TimeoutException) {
       return const ScanFailure(
         FailureKind.timeout,
-        'The scan timed out. Check the connection and try again.',
+        'Quét quá lâu chưa xong. Kiểm tra kết nối rồi thử lại.',
       );
     }
     if (error is FormatException || error is TypeError) {
       return const ScanFailure(
         FailureKind.malformed,
-        'The server returned an invalid response. Check API compatibility.',
+        'Máy chủ trả về dữ liệu không đúng định dạng.',
       );
     }
     if (error is DioException) {
@@ -24,17 +24,17 @@ abstract final class ApiException {
         case 401:
           return const ScanFailure(
             FailureKind.authentication,
-            'The service could not authenticate this request. Check the app configuration and try again.',
+            'Máy chủ từ chối khoá API của ứng dụng. Kiểm tra APP_API_KEY trong .env rồi build lại.',
           );
         case 404:
           return const ScanFailure(
             FailureKind.notFound,
-            'This scan was not found or has expired. Start a new scan.',
+            'Lần quét này không còn trên máy chủ. Hãy quét lại.',
           );
         case 422:
-          return const ScanFailure(
+          return ScanFailure(
             FailureKind.validation,
-            'The server rejected this URL. Check its format; full scans require a public website.',
+            _rejectedUrl(error.response?.data),
           );
         case 429:
           final delay = retryAfter(
@@ -42,19 +42,19 @@ abstract final class ApiException {
           );
           return ScanFailure(
             FailureKind.queueFull,
-            'The scan queue is full. ${delay == null ? 'Try again shortly.' : 'Try again in ${delay.inSeconds} seconds.'}',
+            'Máy chủ đang bận. ${delay == null ? 'Thử lại sau ít phút.' : 'Thử lại sau ${delay.inSeconds} giây.'}',
             retryAfter: delay,
           );
         case 503:
           return const ScanFailure(
             FailureKind.unavailable,
-            'Server online, but the U-PIG model is not ready. Try again after it loads.',
+            'Máy chủ đang chạy nhưng mô hình chưa sẵn sàng. Thử lại sau.',
           );
       }
       if (code != null && code >= 500) {
         return const ScanFailure(
           FailureKind.server,
-          'The server could not complete inference. Please try again later.',
+          'Máy chủ gặp lỗi khi phân tích. Thử lại sau.',
         );
       }
       if ([
@@ -64,24 +64,42 @@ abstract final class ApiException {
       ].contains(error.type)) {
         return const ScanFailure(
           FailureKind.timeout,
-          'The server took too long to respond. Check your connection.',
+          'Máy chủ phản hồi quá lâu. Kiểm tra kết nối mạng.',
         );
       }
       if (error.type == DioExceptionType.badResponse) {
         return const ScanFailure(
           FailureKind.server,
-          'The API request was rejected. Check the server configuration.',
+          'Máy chủ từ chối yêu cầu này.',
         );
       }
       return const ScanFailure(
         FailureKind.network,
-        'Cannot connect to the server. Check the server address, network and API availability.',
+        'Không kết nối được máy chủ. Kiểm tra mạng và xem máy chủ có đang chạy không.',
       );
     }
     return const ScanFailure(
       FailureKind.unknown,
-      'Something went wrong. Please try again.',
+      'Có lỗi xảy ra. Thử lại nhé.',
     );
+  }
+
+  /// The backend says why it refused a URL in `detail` (app/url_safety.py).
+  static String _rejectedUrl(Object? data) {
+    final detail = data is Map && data['detail'] is String
+        ? data['detail'] as String
+        : '';
+    if (detail.contains('could not be resolved') ||
+        detail.contains('no usable public IP')) {
+      return 'Không tìm thấy trang này. Kiểm tra lại địa chỉ, có thể tên miền gõ sai hoặc không còn hoạt động.';
+    }
+    if (detail.contains('rivate') || detail.contains('internal')) {
+      return 'Địa chỉ này thuộc mạng nội bộ. Chỉ quét được trang web công khai.';
+    }
+    if (detail.contains('standard HTTP/HTTPS ports')) {
+      return 'Chỉ quét được trang dùng cổng mặc định (80 hoặc 443).';
+    }
+    return 'Máy chủ không nhận địa chỉ này. Kiểm tra lại, chỉ quét được trang web công khai.';
   }
 
   static Duration? retryAfter(String? value) {

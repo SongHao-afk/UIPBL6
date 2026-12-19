@@ -13,7 +13,7 @@ class AnalysisOverview extends StatelessWidget {
           children: [
             Expanded(
               child: Text(
-                'More context. A clearer picture.',
+                'U-PIG xem những gì?',
                 style: Theme.of(
                   context,
                 ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
@@ -25,7 +25,7 @@ class AnalysisOverview extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         Text(
-          'U-PIG connects the signals a link alone can miss.',
+          'Mô hình chấm điểm dựa trên cả ba phần của trang.',
           style: TextStyle(
             fontSize: 12,
             height: 1.6,
@@ -35,20 +35,20 @@ class AnalysisOverview extends StatelessWidget {
         const SizedBox(height: 18),
         const _AnalysisSignal(
           icon: Icons.link_rounded,
-          title: 'The address',
-          detail: 'URL patterns and structure',
+          title: 'Địa chỉ',
+          detail: 'Tên miền và đường dẫn có bất thường không',
           number: '01',
         ),
         const _AnalysisSignal(
           icon: Icons.code_rounded,
-          title: 'The page',
-          detail: 'HTML and security signals',
+          title: 'Nội dung trang',
+          detail: 'Chữ, biểu mẫu và mã nguồn của trang',
           number: '02',
         ),
         const _AnalysisSignal(
           icon: Icons.image_search_rounded,
-          title: 'The appearance',
-          detail: 'Visual clues from a screenshot',
+          title: 'Hình ảnh',
+          detail: 'Ảnh chụp trang khi máy chủ mở',
           number: '03',
         ),
         Container(
@@ -66,9 +66,9 @@ class AnalysisOverview extends StatelessWidget {
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  'One assessment from the available evidence. Some websites may block page or image capture.',
+                  'Một số trang chặn máy tự động. Khi đó kết quả chỉ dựa vào phần lấy được.',
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: 12,
                     height: 1.6,
                     color: scheme.onSurfaceVariant,
                   ),
@@ -127,7 +127,7 @@ class _AnalysisSignal extends StatelessWidget {
                 Text(
                   detail,
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: 12,
                     height: 1.5,
                     color: scheme.onSurfaceVariant,
                   ),

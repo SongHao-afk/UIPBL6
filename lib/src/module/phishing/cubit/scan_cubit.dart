@@ -19,7 +19,7 @@ class ScanCubit extends Cubit<ScanState> {
     required GetScanStatusUseCase status,
     required SaveScanHistoryUseCase save,
     this.pollInterval = const Duration(seconds: 2),
-    this.totalTimeout = const Duration(minutes: 5),
+    this.totalTimeout = const Duration(minutes: 10),
   }) : _start = start,
        _status = status,
        _save = save,
@@ -44,57 +44,86 @@ class ScanCubit extends Cubit<ScanState> {
   }
 
   void reset() => stop();
-  Future<void> retry() => submit();
+  Future<void> retry() =>
+      _scan(resumeId: state.phase == ScanPhase.failure ? state.scanId : null);
 
-  Future<void> submit() async {
+  Future<void> submit() => _scan();
+
+  Future<void> _scan({String? resumeId}) async {
     if (isClosed || state.busy) return;
     final run = ++_generation;
     final cancelled = Completer<void>();
     _stopped = cancelled;
     final clock = Stopwatch()..start();
     final type = state.type;
-    emit(state.copyWith(phase: ScanPhase.validating));
+    emit(ScanState(url: state.url, phase: ScanPhase.validating));
 
-    Future<T> request<T>(Future<T> future) {
-      final remaining = totalTimeout - clock.elapsed;
-      if (remaining <= Duration.zero) {
-        throw const ScanFailure(
-          FailureKind.timeout,
-          'The scan timed out. The server job may still finish.',
-        );
-      }
-      return Future.any<T>([
-        future,
-        cancelled.future.then<T>((_) => throw const _Stopped()),
-      ]).timeout(
-        remaining,
-        onTimeout: () => throw const ScanFailure(
-          FailureKind.timeout,
-          'The scan timed out. The server job may still finish.',
+    void fail(String message, {bool canResume = false}) {
+      if (!_active(run)) return;
+      emit(
+        ScanState(
+          url: state.url,
+          phase: ScanPhase.failure,
+          scanId: canResume ? state.scanId : null,
+          error: message,
         ),
       );
     }
 
+    const timedOut = ScanFailure(
+      FailureKind.timeout,
+      'Quét quá lâu chưa xong. Máy chủ có thể vẫn đang chạy.',
+    );
+    Future<T> request<T>(Future<T> Function() send) {
+      if (!_active(run)) throw const _Stopped();
+      final remaining = totalTimeout - clock.elapsed;
+      if (remaining <= Duration.zero) throw timedOut;
+      return Future.any<T>([
+        send(),
+        cancelled.future.then<T>((_) => throw const _Stopped()),
+      ]).timeout(remaining, onTimeout: () => throw timedOut);
+    }
+
+    // Retry only status reads. A second POST would queue another scan.
+    Future<ScanJob> poll(String id, {bool immediately = false}) async {
+      var delay = immediately ? Duration.zero : pollInterval;
+      for (var attempt = 0; ; attempt++) {
+        if (delay > Duration.zero) {
+          await request(() => Future<void>.delayed(delay));
+        }
+        try {
+          return await request(() => _status(id));
+        } on ScanFailure catch (e) {
+          if (!e.transient || attempt >= 3 || clock.elapsed >= totalTimeout) {
+            rethrow;
+          }
+          delay = e.retryAfter ?? pollInterval;
+        }
+      }
+    }
+
     try {
       final url = UrlValidator.normalize(state.url);
-      emit(state.copyWith(url: url, phase: ScanPhase.submitting));
+      emit(
+        state.copyWith(url: url, phase: ScanPhase.submitting, scanId: resumeId),
+      );
       PredictionResult result;
-      var job = await request(_start(url));
-      if (!_active(run)) return;
-      var transientErrors = 0;
+      var job = resumeId == null
+          ? await request(() => _start(url))
+          : await poll(resumeId, immediately: true);
       while (true) {
         if (!_active(run)) return;
         if (job.status == JobStatus.failed) {
-          throw ScanFailure(
-            FailureKind.server,
-            job.error ?? 'The server scan failed. Please retry.',
+          fail(
+            'Máy chủ không quét được trang này${job.error == null ? '' : ' (${job.error})'}.',
           );
+          return;
         }
         if (job.status == JobStatus.completed) {
           if (job.result == null) {
             throw const ScanFailure(
               FailureKind.malformed,
-              'The completed scan has no result.',
+              'Lần quét đã xong nhưng không có kết quả.',
             );
           }
           result = job.result!;
@@ -108,21 +137,7 @@ class ScanCubit extends Cubit<ScanState> {
             scanId: job.id,
           ),
         );
-        // Await both delay and GET: there is never a periodic timer or overlapping poll.
-        while (true) {
-          await request(Future<void>.delayed(pollInterval));
-          if (!_active(run)) return;
-          try {
-            job = await request(_status(job.id));
-            transientErrors = 0;
-            break;
-          } on ScanFailure catch (e) {
-            if (!e.transient || transientErrors++ >= 3) rethrow;
-            if (e.retryAfter != null) {
-              await request(Future<void>.delayed(e.retryAfter!));
-            }
-          }
-        }
+        job = await poll(job.id);
       }
       if (!_active(run)) return;
       String? notice;
@@ -133,17 +148,17 @@ class ScanCubit extends Cubit<ScanState> {
             result: result,
             type: type,
             date: DateTime.now(),
-            scanId: state.scanId,
+            scanId: job.id,
           ),
         );
       } catch (_) {
-        notice =
-            'Result received, but scan history could not be saved on this device.';
+        notice = 'Đã có kết quả nhưng không lưu được vào lịch sử trên máy này.';
       }
       if (_active(run)) {
         emit(
           state.copyWith(
             phase: ScanPhase.success,
+            scanId: job.id,
             result: result,
             notice: notice,
           ),
@@ -152,22 +167,11 @@ class ScanCubit extends Cubit<ScanState> {
     } on _Stopped {
       /* Only local observation stopped; the server job is unchanged. */
     } on FormatException catch (e) {
-      if (_active(run)) {
-        emit(state.copyWith(phase: ScanPhase.failure, error: e.message));
-      }
+      fail(e.message);
     } on ScanFailure catch (e) {
-      if (_active(run)) {
-        emit(state.copyWith(phase: ScanPhase.failure, error: e.message));
-      }
+      fail(e.message, canResume: e.transient);
     } catch (_) {
-      if (_active(run)) {
-        emit(
-          state.copyWith(
-            phase: ScanPhase.failure,
-            error: 'Unable to complete the scan. Please try again.',
-          ),
-        );
-      }
+      fail('Không quét được. Thử lại nhé.');
     } finally {
       clock.stop();
     }

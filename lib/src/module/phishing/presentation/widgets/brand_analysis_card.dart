@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../../common/widgets/surface_card.dart';
 import '../../domain/entity/brand_analysis.dart';
 import '../../domain/entity/prediction_result.dart';
+import 'brand_discovery_card.dart';
 
 class BrandAnalysisCard extends StatelessWidget {
   const BrandAnalysisCard({super.key, required this.result});
@@ -64,29 +65,14 @@ class BrandAnalysisCard extends StatelessWidget {
           height: 56,
           fit: BoxFit.contain,
           cacheWidth: 128,
-          cacheHeight: 128,
           errorBuilder: (_, _, _) => fallback,
         );
       } catch (_) {
         return fallback;
       }
     }
-    final uri = Uri.tryParse(logo.url ?? '');
-    if (uri == null ||
-        !['https', 'http'].contains(uri.scheme) ||
-        uri.host.isEmpty ||
-        uri.userInfo.isNotEmpty) {
-      return fallback;
-    }
-    return Image.network(
-      uri.toString(),
-      width: 56,
-      height: 56,
-      fit: BoxFit.contain,
-      cacheWidth: 128,
-      cacheHeight: 128,
-      errorBuilder: (_, _, _) => fallback,
-    );
+    // Even saved scans should never fetch a remote logo on display.
+    return fallback;
   }
 
   @override
@@ -95,6 +81,16 @@ class BrandAnalysisCard extends StatelessWidget {
     final status = brand?.status ?? 'UNAVAILABLE';
     final theme = Theme.of(context);
     final unavailable = status == 'UNAVAILABLE';
+    if (brand?.discovery case final discovery?) {
+      return BrandDiscoveryCard(
+        data: discovery,
+        status: status,
+        scannedHost: Uri.tryParse(result.url)?.host ?? result.url,
+        fallback: _explanation('UNAVAILABLE'),
+        logo: brand!.logos.isEmpty ? null : _logo(brand),
+      );
+    }
+    // Previously saved scans use the original brand response.
     final nonOfficial = !unavailable && brand?.isOfficialSite == false;
     final officialOpinion =
         !unavailable &&

@@ -9,28 +9,11 @@ class ScanDetailPage extends StatelessWidget {
   final ScanType type;
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Technical details')),
+    appBar: AppBar(title: const Text('Thông số quét')),
     body: PageContent(
       child: ListView(
-        padding: const EdgeInsets.all(24),
-        children: [
-          AnalysisDetailsCard(result: result, type: type),
-          const SizedBox(height: 20),
-          SurfaceCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const SectionHeading('Model output'),
-                SelectableText(
-                  'Prediction: ${result.label.wire}\nPhishing probability: ${result.probability}\nDecision threshold: ${result.threshold}\nWarning: ${result.warning ?? 'None reported'}',
-                  style: const TextStyle(height: 1.8),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 20),
-          ScanFeaturesCard(result: result),
-        ],
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+        children: [AnalysisDetailsCard(result: result, type: type)],
       ),
     ),
   );

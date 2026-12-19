@@ -47,8 +47,8 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(find.text('Quick Scan'), findsNothing);
-        expect(find.text('Full website scan'), findsOneWidget);
-        expect(find.text('Check a website'), findsOneWidget);
+        expect(find.text('Quét toàn bộ trang'), findsOneWidget);
+        expect(find.text('Kiểm tra trang web'), findsOneWidget);
         expect(tester.takeException(), isNull);
 
         if (capture) {
@@ -68,9 +68,9 @@ void main() {
         addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
-        await tester.tap(find.text('Settings').hitTestable());
+        await tester.tap(find.text('Cài đặt').hitTestable());
         await tester.pumpAndSettle();
-        expect(find.text('Protection service'), findsOneWidget);
+        expect(find.text('Máy chủ phân tích'), findsOneWidget);
         expect(find.byType(TextField).hitTestable(), findsNothing);
         expect(tester.takeException(), isNull);
         tester.platformDispatcher.clearTextScaleFactorTestValue();
@@ -82,7 +82,7 @@ void main() {
             'settings-${width.toInt()}-$theme',
           );
         }
-        await tester.tap(find.text('History').hitTestable());
+        await tester.tap(find.text('Lịch sử').hitTestable());
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
         if (capture) {

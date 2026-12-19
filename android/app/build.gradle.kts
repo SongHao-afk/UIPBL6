@@ -35,7 +35,8 @@ android {
 
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.example.flutter_pbl6"
+        // ".v2" installs next to the first app (com.example.flutter_pbl6) instead of replacing it.
+        applicationId = "com.example.flutter_pbl6.v2"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion

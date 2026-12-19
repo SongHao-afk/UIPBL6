@@ -26,15 +26,15 @@ void main() {
   ) async {
     await tester.pumpWidget(const UPigApp());
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('App settings'));
+    await tester.tap(find.byTooltip('Cài đặt ứng dụng'));
     await tester.pumpAndSettle();
-    expect(find.text('Protection service'), findsOneWidget);
+    expect(find.text('Máy chủ phân tích'), findsOneWidget);
     expect(find.byKey(const ValueKey('server-address-input')), findsNothing);
     expect(find.byType(TextField).hitTestable(), findsNothing);
     expect(find.text('Save & connect'), findsNothing);
     expect(find.text('Use default server'), findsNothing);
     expect(find.textContaining('widget-test-secret'), findsNothing);
-    final refresh = find.text('Check connection');
+    final refresh = find.text('Kiểm tra kết nối');
     await Scrollable.ensureVisible(tester.element(refresh), alignment: .5);
     await tester.pumpAndSettle();
     await tester.tap(refresh);
@@ -51,7 +51,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(const UPigApp());
     await tester.pumpAndSettle();
-    await tester.tap(find.text('History'));
+    await tester.tap(find.text('Lịch sử'));
     await tester.pumpAndSettle();
     await tester.tap(find.byType(TextField).hitTestable());
     await tester.pump();
@@ -81,13 +81,13 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(const UPigApp());
     await tester.pumpAndSettle();
-    expect(find.text('Check a website'), findsOneWidget);
-    await tester.tap(find.text('History'));
+    expect(find.text('Kiểm tra trang web'), findsOneWidget);
+    await tester.tap(find.text('Lịch sử'));
     await tester.pumpAndSettle();
-    expect(find.text('Your scans start here'), findsOneWidget);
-    await tester.tap(find.text('Settings'));
+    expect(find.text('Chưa có lần quét nào'), findsOneWidget);
+    await tester.tap(find.text('Cài đặt'));
     await tester.pumpAndSettle();
-    expect(find.text('Protection service'), findsOneWidget);
+    expect(find.text('Máy chủ phân tích'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 }

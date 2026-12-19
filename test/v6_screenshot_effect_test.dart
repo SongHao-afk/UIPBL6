@@ -69,10 +69,10 @@ void main() {
       tester,
       PredictionResponseDto.fromJson(v6Json()).toEntity(),
     );
-    expect(find.text('Captured, no effect'), findsOneWidget);
-    expect(find.text('URL+HTML alone'), findsOneWidget);
-    expect(find.textContaining('cannot change the decision'), findsOneWidget);
-    expect(find.textContaining('40.0% phishing'), findsOneWidget);
+    expect(find.text('Đã chụp, không tính vào điểm'), findsOneWidget);
+    expect(find.text('Chỉ tính địa chỉ + nội dung'), findsOneWidget);
+    expect(find.textContaining('không đổi được kết luận'), findsOneWidget);
+    expect(find.textContaining('40,00% (để tham khảo'), findsOneWidget);
   });
 
   testWidgets('non-zero cap shows the bounded adjustment', (tester) async {
@@ -80,7 +80,7 @@ void main() {
       tester,
       PredictionResponseDto.fromJson(v6Json(cap: 2.5)).toEntity(),
     );
-    expect(find.text('Captured, no effect'), findsNothing);
-    expect(find.textContaining('limit ±2.5'), findsOneWidget);
+    expect(find.text('Đã chụp, không tính vào điểm'), findsNothing);
+    expect(find.textContaining('giới hạn ±2,5'), findsOneWidget);
   });
 }

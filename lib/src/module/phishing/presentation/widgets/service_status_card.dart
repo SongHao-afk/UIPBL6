@@ -32,7 +32,7 @@ class ServiceStatusCard extends StatelessWidget {
                 const SizedBox(width: 14),
                 Expanded(
                   child: Text(
-                    'Protection service',
+                    'Máy chủ phân tích',
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w700,
                     ),
@@ -40,12 +40,7 @@ class ServiceStatusCard extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 16),
-            Text(
-              'Your website analysis service, ready when you need it.',
-              style: TextStyle(color: scheme.onSurfaceVariant, height: 1.6),
-            ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 14),
             const ServerStatusIndicator(),
             if (state.health != null) ...[
               const Padding(
@@ -59,20 +54,27 @@ class ServiceStatusCard extends StatelessWidget {
                   _Detail(
                     icon: Icons.psychology_outlined,
                     text: state.health!.modelLoaded
-                        ? 'Model loaded'
-                        : 'Model unavailable',
+                        ? 'Đã nạp mô hình'
+                        : 'Chưa nạp mô hình',
                   ),
                   _Detail(
                     icon: Icons.web_outlined,
                     text: state.health!.browserEnabled
-                        ? 'Page capture enabled'
-                        : 'Page capture unavailable',
+                        ? 'Chụp được trang'
+                        : 'Không chụp được trang',
                   ),
                   _Detail(
                     icon: Icons.layers_outlined,
                     text:
-                        'Queue ${state.health!.active} / ${state.health!.capacity}',
+                        'Đang quét ${state.health!.active}/${state.health!.capacity}',
                   ),
+                  if (state.health!.explanationEnabled case final enabled?)
+                    _Detail(
+                      icon: Icons.menu_book_outlined,
+                      text: enabled
+                          ? 'Giải thích có nguồn dẫn chứng'
+                          : 'Giải thích không có nguồn',
+                    ),
                 ],
               ),
             ],
@@ -94,8 +96,8 @@ class ServiceStatusCard extends StatelessWidget {
                 icon: const Icon(Icons.refresh_rounded, size: 18),
                 label: Text(
                   state.connection == ServerConnection.checking
-                      ? 'Checking connection...'
-                      : 'Check connection',
+                      ? 'Đang kiểm tra…'
+                      : 'Kiểm tra kết nối',
                 ),
               ),
             ),

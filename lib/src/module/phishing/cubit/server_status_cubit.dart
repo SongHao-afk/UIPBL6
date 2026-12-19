@@ -42,7 +42,7 @@ class ServerStatusCubit extends Cubit<ServerStatusState> {
                 health: health,
                 metadataError: e is ScanFailure
                     ? e.message
-                    : 'Model metadata could not be retrieved.',
+                    : 'Không lấy được thông tin mô hình.',
               ),
             );
           }
@@ -53,9 +53,7 @@ class ServerStatusCubit extends Cubit<ServerStatusState> {
         emit(
           ServerStatusState(
             connection: ServerConnection.offline,
-            error: e is ScanFailure
-                ? e.message
-                : 'Cannot reach the API server.',
+            error: e is ScanFailure ? e.message : 'Không kết nối được máy chủ.',
           ),
         );
       }

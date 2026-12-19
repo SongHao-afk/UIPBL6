@@ -6,9 +6,11 @@ class ScanErrorView extends StatelessWidget {
     super.key,
     required this.message,
     required this.onRetry,
+    this.canResume = false,
   });
   final String message;
   final VoidCallback onRetry;
+  final bool canResume;
   @override
   Widget build(BuildContext context) => SurfaceCard(
     child: Column(
@@ -21,9 +23,11 @@ class ScanErrorView extends StatelessWidget {
               color: Theme.of(context).colorScheme.error,
             ),
             const SizedBox(width: 10),
-            const Text(
-              'Scan could not complete',
-              style: TextStyle(fontWeight: FontWeight.w700),
+            const Expanded(
+              child: Text(
+                'Không quét được',
+                style: TextStyle(fontWeight: FontWeight.w700),
+              ),
             ),
           ],
         ),
@@ -33,12 +37,14 @@ class ScanErrorView extends StatelessWidget {
         OutlinedButton.icon(
           onPressed: onRetry,
           icon: const Icon(Icons.refresh_rounded),
-          label: const Text('Retry scan'),
+          label: Text(canResume ? 'Theo dõi tiếp' : 'Thử lại'),
         ),
         const SizedBox(height: 8),
-        const Text(
-          'Retrying starts a new request. An earlier server job may still finish.',
-          style: TextStyle(fontSize: 12),
+        Text(
+          canResume
+              ? 'Xem lại đúng lần quét này, không gửi địa chỉ lần nữa.'
+              : 'Thử lại sẽ tạo một lần quét mới.',
+          style: const TextStyle(fontSize: 12),
         ),
       ],
     ),

@@ -16,7 +16,7 @@ Future<void> main() async {
               padding: EdgeInsets.all(32),
               child: Center(
                 child: Text(
-                  'U-PIG could not start. Check the .env server configuration and device storage, then restart.',
+                  'U-PIG không khởi động được. Kiểm tra cấu hình máy chủ trong .env và bộ nhớ máy, rồi mở lại.',
                 ),
               ),
             ),

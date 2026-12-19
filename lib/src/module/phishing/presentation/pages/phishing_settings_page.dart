@@ -19,10 +19,7 @@ class PhishingSettingsPage extends StatelessWidget {
         child: ListView(
           padding: const EdgeInsets.all(22),
           children: [
-            const SectionHeading(
-              'Settings',
-              subtitle: 'Make U-PIG feel like yours.',
-            ),
+            const SectionHeading('Cài đặt'),
             SurfaceCard(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -31,19 +28,16 @@ class PhishingSettingsPage extends StatelessWidget {
                     children: [
                       Icon(Icons.palette_outlined, color: scheme.primary),
                       const SizedBox(width: 12),
-                      Text(
-                        'Appearance',
-                        style: Theme.of(context).textTheme.titleMedium
-                            ?.copyWith(fontWeight: FontWeight.w700),
+                      Expanded(
+                        child: Text(
+                          'Giao diện',
+                          style: Theme.of(context).textTheme.titleMedium
+                              ?.copyWith(fontWeight: FontWeight.w700),
+                        ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Choose your preferred look.',
-                    style: TextStyle(color: scheme.onSurfaceVariant),
-                  ),
-                  const SizedBox(height: 18),
+                  const SizedBox(height: 16),
                   LayoutBuilder(
                     builder: (context, constraints) => Wrap(
                       spacing: 8,
@@ -53,10 +47,10 @@ class PhishingSettingsPage extends StatelessWidget {
                           (
                             ThemeMode.system,
                             Icons.brightness_auto_outlined,
-                            'System',
+                            'Theo máy',
                           ),
-                          (ThemeMode.light, Icons.light_mode_outlined, 'Light'),
-                          (ThemeMode.dark, Icons.dark_mode_outlined, 'Dark'),
+                          (ThemeMode.light, Icons.light_mode_outlined, 'Sáng'),
+                          (ThemeMode.dark, Icons.dark_mode_outlined, 'Tối'),
                         ])
                           ChoiceChip(
                             avatar: Icon(icon, size: 17),
@@ -94,16 +88,18 @@ class PhishingSettingsPage extends StatelessWidget {
                     children: [
                       Icon(Icons.history_rounded, color: scheme.primary),
                       const SizedBox(width: 12),
-                      Text(
-                        'Your data',
-                        style: Theme.of(context).textTheme.titleMedium
-                            ?.copyWith(fontWeight: FontWeight.w700),
+                      Expanded(
+                        child: Text(
+                          'Dữ liệu của bạn',
+                          style: Theme.of(context).textTheme.titleMedium
+                              ?.copyWith(fontWeight: FontWeight.w700),
+                        ),
                       ),
                     ],
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    'Scan results stay on this device. Remove your history whenever you choose.',
+                    'Lưu tối đa 200 kết quả gần nhất trên máy này.',
                     style: TextStyle(
                       color: scheme.onSurfaceVariant,
                       height: 1.6,
@@ -117,18 +113,19 @@ class PhishingSettingsPage extends StatelessWidget {
                         final history = context.read<HistoryCubit>();
                         if (await confirmClearHistory(context)) {
                           await history.clear();
-                          if (context.mounted)
+                          if (context.mounted) {
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
                                 content: Text(
-                                  history.state.error ?? 'Scan history cleared',
+                                  history.state.error ?? 'Đã xoá lịch sử quét',
                                 ),
                               ),
                             );
+                          }
                         }
                       },
                       icon: const Icon(Icons.delete_sweep_outlined),
-                      label: const Text('Clear scan history'),
+                      label: const Text('Xoá lịch sử quét'),
                     ),
                   ),
                 ],
@@ -139,22 +136,19 @@ class PhishingSettingsPage extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  SectionHeading(
-                    'About U-PIG',
-                    subtitle: 'A closer look before your next click.',
-                  ),
+                  SectionHeading('Về U-PIG'),
                   Text(
-                    'U-PIG combines website addresses, page content and visual clues to help identify phishing.',
+                    'U-PIG xét địa chỉ, nội dung và ảnh chụp của trang web để nhận ra trang lừa đảo.',
                     style: TextStyle(height: 1.7),
                   ),
                   SizedBox(height: 16),
                   Text(
-                    'URLs are sent to the analysis service. Remove sensitive details from links before scanning. Only results are saved in local history, up to 200 scans.',
+                    'Địa chỉ bạn quét được gửi tới máy chủ phân tích. Hãy xoá phần riêng tư trong liên kết trước khi quét.',
                     style: TextStyle(fontSize: 12, height: 1.7),
                   ),
                   SizedBox(height: 12),
                   Text(
-                    'AI predictions are an assessment, not a guarantee of safety.',
+                    'Kết quả do AI đánh giá, không phải bảo đảm an toàn.',
                     style: TextStyle(fontSize: 12, height: 1.7),
                   ),
                 ],

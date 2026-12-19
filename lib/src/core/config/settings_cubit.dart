@@ -35,7 +35,7 @@ class SettingsCubit extends Cubit<SettingsState> {
         emit(
           SettingsState(
             theme: state.theme,
-            error: 'Could not save your theme preference.',
+            error: 'Không lưu được giao diện đã chọn.',
           ),
         );
       }

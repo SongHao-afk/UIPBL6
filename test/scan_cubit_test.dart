@@ -21,6 +21,7 @@ class TestApi implements PhishingRepository {
   Object? failure;
   Object? postFailure;
   Completer<PredictionResult>? pending;
+  String? lastPolledId;
   int posts = 0, polls = 0, quickCalls = 0;
   List<String> statuses = ['running', 'completed'];
   @override
@@ -43,6 +44,7 @@ class TestApi implements PhishingRepository {
 
   @override
   Future<ScanJob> status(String id) async {
+    lastPolledId = id;
     polls++;
     if (failure != null) throw failure!;
     return ScanJobDto.fromJson(
@@ -186,8 +188,36 @@ void main() {
 
     await cubit.submit();
     expect(cubit.state.phase, ScanPhase.failure);
-    expect(cubit.state.error, contains('timed out'));
+    expect(cubit.state.error, contains('quá lâu'));
   });
+  test(
+    'retry after polling timeouts follows the same scan without another POST',
+    () async {
+      api.failure = const ScanFailure(FailureKind.timeout, 'Request timed out');
+      await cubit.submit();
+      expect(cubit.state.phase, ScanPhase.failure);
+      expect(cubit.state.scanId, jobJson('queued')['scan_id']);
+      expect(api.polls, 4);
+      api.failure = null;
+      api.statuses = ['completed'];
+      await cubit.retry();
+      expect(cubit.state.phase, ScanPhase.success);
+      expect(api.posts, 1);
+      expect(api.lastPolledId, jobJson('queued')['scan_id']);
+      expect(history.items.single.scanId, api.lastPolledId);
+    },
+  );
+
+  test('retry after a terminal failure starts a new scan', () async {
+    api.statuses = ['failed'];
+    await cubit.submit();
+    expect(cubit.state.scanId, isNull);
+    api.statuses = ['completed'];
+    await cubit.retry();
+    expect(api.posts, 2);
+    expect(history.items, hasLength(1));
+  });
+
   test('stop during polling prevents additional GET requests', () async {
     api.statuses = ['running'];
 
@@ -203,7 +233,7 @@ void main() {
     history.fail = true;
     await cubit.submit();
     expect(cubit.state.phase, ScanPhase.success);
-    expect(cubit.state.notice, contains('history'));
+    expect(cubit.state.notice, contains('lịch sử'));
   });
   test('failed job exposes backend error; no history', () async {
     api.statuses = ['failed'];

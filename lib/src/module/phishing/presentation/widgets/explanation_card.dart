@@ -6,6 +6,8 @@ import '../../../../common/widgets/surface_card.dart';
 import '../../domain/entity/prediction_result.dart';
 import '../../domain/entity/scan_explanation.dart';
 import '../../domain/entity/scan_failure.dart';
+import '../utils/result_verdict.dart';
+import 'prediction_result_card.dart' show RiskToneIcon;
 
 typedef ExplanationLoader = Future<ScanExplanation> Function(String path);
 
@@ -18,7 +20,7 @@ class ExplanationCard extends StatefulWidget {
     required this.result,
     this.loader,
     this.pollInterval = const Duration(seconds: 3),
-    this.maxWait = const Duration(minutes: 5),
+    this.maxWait = const Duration(minutes: 10),
   });
   final PredictionResult result;
   final ExplanationLoader? loader;
@@ -33,6 +35,7 @@ class _ExplanationCardState extends State<ExplanationCard> {
   ScanExplanation? _explanation;
   String? _problem;
   Timer? _timer;
+  Timer? _deadline;
   int _run = 0;
 
   @override
@@ -49,38 +52,50 @@ class _ExplanationCardState extends State<ExplanationCard> {
     }
   }
 
-  @override
-  void dispose() {
+  void _stopPolling() {
     _run++;
     _timer?.cancel();
+    _deadline?.cancel();
+  }
+
+  @override
+  void dispose() {
+    _stopPolling();
     super.dispose();
   }
 
-  // A cancellable delay: no timer is left behind when the page closes.
-  Future<void> _sleep(Duration duration) {
-    final done = Completer<void>();
-    _timer?.cancel();
-    _timer = Timer(duration, done.complete);
-    return done.future;
-  }
-
-  Future<void> _poll() async {
-    final run = ++_run;
+  void _poll() {
+    _stopPolling();
+    final run = _run;
     final path = widget.result.explanationUrl;
     final loader = widget.loader;
     _explanation = null;
     _problem = null;
     if (path == null || loader == null) return;
-    final clock = Stopwatch()..start();
     var errors = 0;
     bool active() => mounted && run == _run;
-    while (active()) {
+
+    // Bound the whole wait, including a GET that has not returned yet.
+    _deadline = Timer(widget.maxWait, () {
+      if (!active()) return;
+      _stopPolling();
+      final wait = widget.maxWait;
+      final duration = wait.inSeconds % 60 == 0
+          ? '${wait.inMinutes} phút'
+          : '${wait.inSeconds} giây';
+      setState(
+        () => _problem =
+            'Phần giải thích chưa xong sau $duration. Mở lại kết quả này sau để xem.',
+      );
+    });
+
+    Future<void> fetch() async {
       try {
         final explanation = await loader(path);
         if (!active()) return;
         setState(() => _explanation = explanation);
         errors = 0;
-        if (!explanation.pending) return;
+        if (!explanation.pending) return _stopPolling();
       } on ScanFailure catch (failure) {
         if (!active()) return;
         if (failure.kind == FailureKind.notFound) {
@@ -88,14 +103,14 @@ class _ExplanationCardState extends State<ExplanationCard> {
             () => _problem =
                 'Phần giải thích đã hết hạn: máy chủ chỉ giữ kết quả quét khoảng 1 giờ và mất khi khởi động lại.',
           );
-          return;
+          return _stopPolling();
         }
         if (++errors > 3) {
           setState(
             () => _problem =
                 'Không tải được phần giải thích (${failure.message}).',
           );
-          return;
+          return _stopPolling();
         }
       } catch (_) {
         if (!active()) return;
@@ -104,18 +119,13 @@ class _ExplanationCardState extends State<ExplanationCard> {
             () => _problem =
                 'Máy chủ trả về phần giải thích không đúng định dạng.',
           );
-          return;
+          return _stopPolling();
         }
       }
-      if (clock.elapsed > widget.maxWait) {
-        setState(
-          () => _problem =
-              'Phần giải thích chưa xong sau ${widget.maxWait.inMinutes} phút. Mở lại kết quả này sau để xem.',
-        );
-        return;
-      }
-      await _sleep(widget.pollInterval);
+      _timer = Timer(widget.pollInterval, fetch);
     }
+
+    unawaited(fetch());
   }
 
   Future<void> _open(String link) async {
@@ -145,13 +155,20 @@ class _ExplanationCardState extends State<ExplanationCard> {
     }
     if (body != null) {
       return [
-        _Explanation(body: body, note: note, onOpen: _open),
+        _Explanation(
+          body: body,
+          // The verdict card above already says it.
+          showHeadline:
+              body.headline != ResultVerdict.of(widget.result).headline,
+          note: note,
+          onOpen: _open,
+        ),
         // The explanation stays; only its sources are late or missing.
         if (_problem != null || !explanation!.pending) ...[
           if (_problem != null || explanation!.error != null) ...[
             const SizedBox(height: 12),
             Text(
-              'Chưa lấy được nguồn dẫn chứng cho lần quét này.',
+              'Chưa lấy được nguồn dẫn chứng. Quét lại trang này để thử lần nữa.',
               style: note,
             ),
           ],
@@ -218,60 +235,52 @@ class _ExplanationCardState extends State<ExplanationCard> {
 class _Explanation extends StatelessWidget {
   const _Explanation({
     required this.body,
+    required this.showHeadline,
     required this.note,
     required this.onOpen,
   });
   final ExplanationBody body;
+  final bool showHeadline;
   final TextStyle note;
   final Future<void> Function(String link) onOpen;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final dark = Theme.of(context).brightness == Brightness.dark;
     // Headings follow the label, not the colour: a BENIGN scan from the
     // address alone is shown in amber, but its reasons still explain BENIGN.
     final low = body.benign ?? body.level == SuspicionLevel.low;
-    final (color, icon) = switch (body.level) {
-      SuspicionLevel.high => (scheme.error, Icons.gpp_bad_outlined),
-      SuspicionLevel.medium => (
-        dark ? const Color(0xFFE7AD5D) : const Color(0xFF8A5A00),
-        Icons.warning_amber_rounded,
-      ),
-      SuspicionLevel.low => (
-        dark ? AppTheme.safe : const Color(0xFF006A51),
-        Icons.verified_user_outlined,
-      ),
+    final tone = switch (body.level) {
+      SuspicionLevel.high => RiskTone.danger,
+      SuspicionLevel.medium => RiskTone.caution,
+      SuspicionLevel.low => RiskTone.safe,
     };
+    final color = AppTheme.tone(context, tone);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(icon, size: 24, color: color),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    body.headline,
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      color: color,
-                    ),
+        if (showHeadline) ...[
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(tone.icon, size: 24, color: color),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  body.headline,
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    color: color,
                   ),
-                  if (body.summary != null) ...[
-                    const SizedBox(height: 4),
-                    Text(body.summary!, style: const TextStyle(height: 1.5)),
-                  ],
-                ],
+                ),
               ),
-            ),
-          ],
-        ),
+            ],
+          ),
+          const SizedBox(height: 6),
+        ],
+        if (body.summary != null)
+          Text(body.summary!, style: const TextStyle(height: 1.5)),
         if (body.reasons.isNotEmpty) ...[
           _Heading(
             low
@@ -380,6 +389,14 @@ class _SignView extends StatelessWidget {
   final TextStyle note;
   final Future<void> Function(String link) onOpen;
 
+  /// How much the model relied on this sign; null for things it did not use.
+  String? get _influence => switch (sign.influence) {
+    'strong' => 'Ảnh hưởng nhiều tới kết quả',
+    'medium' => 'Ảnh hưởng vừa tới kết quả',
+    'weak' => 'Ảnh hưởng ít tới kết quả',
+    _ => null,
+  };
+
   @override
   Widget build(BuildContext context) => _Bullet(
     icon: Icons.circle,
@@ -391,6 +408,13 @@ class _SignView extends StatelessWidget {
           sign.title,
           style: const TextStyle(height: 1.4, fontWeight: FontWeight.w600),
         ),
+        if (_influence case final influence?) ...[
+          const SizedBox(height: 2),
+          Text(
+            influence,
+            style: note.copyWith(color: color, fontWeight: FontWeight.w600),
+          ),
+        ],
         if (sign.seen != null) ...[
           const SizedBox(height: 2),
           Text(sign.seen!, style: note.copyWith(fontSize: 13)),

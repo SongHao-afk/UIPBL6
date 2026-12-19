@@ -4,6 +4,7 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_pbl6/src/core/config/app_config.dart';
 import 'package:flutter_pbl6/src/core/di/injection.dart';
+import 'package:flutter_pbl6/src/module/phishing/cubit/scan_cubit.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -43,6 +44,54 @@ void main() {
       );
     },
   );
+
+  test(
+    'slow scans have separate request, scan and explanation budgets',
+    () async {
+      await configureDependencies();
+      final options = locator<Dio>().options;
+      expect(options.connectTimeout, const Duration(seconds: 30));
+      expect(options.sendTimeout, const Duration(seconds: 60));
+      expect(options.receiveTimeout, const Duration(minutes: 5));
+      final scan = locator<ScanCubit>();
+      addTearDown(scan.close);
+      expect(scan.totalTimeout, const Duration(minutes: 10));
+      expect(scan.pollInterval, const Duration(seconds: 2));
+      expect(AppConfig.explanationTimeout, const Duration(minutes: 10));
+    },
+  );
+
+  test('bundled .env overrides the network and polling timeouts', () async {
+    dotenv.loadFromString(
+      envString:
+          'APP_API_BASE_URL=https://api.example.org\n'
+          'APP_CONNECT_TIMEOUT_SECONDS=42\nAPP_SEND_TIMEOUT_SECONDS=75\n'
+          'APP_RECEIVE_TIMEOUT_SECONDS=360\nAPP_SCAN_TIMEOUT_SECONDS=900\n'
+          'APP_EXPLANATION_TIMEOUT_SECONDS=720\nAPP_POLL_INTERVAL_MS=3500',
+    );
+    await configureDependencies();
+    final options = locator<Dio>().options;
+    expect(options.connectTimeout, const Duration(seconds: 42));
+    expect(options.sendTimeout, const Duration(seconds: 75));
+    expect(options.receiveTimeout, const Duration(minutes: 6));
+    final scan = locator<ScanCubit>();
+    addTearDown(scan.close);
+    expect(scan.totalTimeout, const Duration(minutes: 15));
+    expect(scan.pollInterval, const Duration(milliseconds: 3500));
+    expect(AppConfig.explanationTimeout, const Duration(minutes: 12));
+  });
+
+  test('invalid intervals fall back to positive defaults', () {
+    dotenv.loadFromString(
+      envString:
+          'APP_RECEIVE_TIMEOUT_SECONDS=0\nAPP_POLL_INTERVAL_MS=-1\n'
+          'APP_SCAN_TIMEOUT_SECONDS=oops\nAPP_EXPLANATION_TIMEOUT_SECONDS=-3',
+    );
+    expect(AppConfig.receiveTimeout, const Duration(minutes: 5));
+    expect(AppConfig.pollInterval, const Duration(seconds: 2));
+    expect(AppConfig.scanTimeout, const Duration(minutes: 10));
+    expect(AppConfig.explanationTimeout, const Duration(minutes: 10));
+  });
 
   test('scan request sends the key loaded from env', () async {
     await configureDependencies();

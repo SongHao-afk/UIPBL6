@@ -1,9 +1,23 @@
 import 'package:flutter/material.dart';
 
+/// How worrying a result is; one colour per tone across the app.
+enum RiskTone { danger, caution, safe }
+
 abstract final class AppTheme {
   static const mint = Color(0xFF5EEAD4);
   static const danger = Color(0xFFFF7E89);
   static const safe = Color(0xFF60DBB1);
+  static const caution = Color(0xFFE7AD5D);
+
+  static Color tone(BuildContext context, RiskTone tone) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return switch (tone) {
+      RiskTone.danger => dark ? danger : const Color(0xFFB32742),
+      RiskTone.caution => dark ? caution : const Color(0xFF8A5A00),
+      RiskTone.safe => dark ? safe : const Color(0xFF006A51),
+    };
+  }
+
   static ThemeData get dark => _build(Brightness.dark);
   static ThemeData get light => _build(Brightness.light);
   static ThemeData _build(Brightness brightness) {
